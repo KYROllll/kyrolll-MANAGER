@@ -35,7 +35,7 @@ const TOOLS_DIR = path.join(BUILD_ROOT, 'tools');
 const JUCE_TAG = '8.0.15';
 const IS_WINDOWS = process.platform === 'win32';
 const IS_MAC = process.platform === 'darwin';
-const DEFAULT_FORMATS = IS_WINDOWS ? 'VST3' : IS_MAC ? 'AU VST3' : null;
+const DEFAULT_FORMATS = IS_WINDOWS ? 'VST3' : IS_MAC ? 'AU VST3 Standalone' : null;
 const ARCHITECTURES = process.env.KYROLLL_PLUGIN_ARCHS || (IS_WINDOWS ? 'x64' : 'arm64;x86_64');
 // CMake/Ninja land in bin/ on Unix and Scripts/ on Windows.
 const TOOLS_BIN = path.join(TOOLS_DIR, IS_WINDOWS ? 'Scripts' : 'bin');
@@ -176,6 +176,7 @@ function buildPlugin({ version = catalogVersion(), formats = DEFAULT_FORMATS, ar
   const wanted = [];
   if (formats.includes('AU')) wanted.push('KyroSoul_AU');
   if (formats.includes('VST3')) wanted.push('KyroSoul_VST3');
+  if (formats.includes('Standalone')) wanted.push('KyroSoul_Standalone');
 
   console.log('Building…');
   run(cmake, ['--build', CMAKE_BUILD_DIR, '--target', ...wanted, '--parallel']);
@@ -184,6 +185,7 @@ function buildPlugin({ version = catalogVersion(), formats = DEFAULT_FORMATS, ar
   const releaseDir = path.join(CMAKE_BUILD_DIR, 'KyroSoul_artefacts', 'Release');
   const au = path.join(releaseDir, 'AU', 'kyrolll SOUL.component');
   const vst3 = path.join(releaseDir, 'VST3', 'kyrolll SOUL.vst3');
+  const standalone = path.join(releaseDir, 'Standalone', 'kyrolll SOUL.app');
 
   if (formats.includes('AU')) {
     if (!fs.existsSync(au)) throw new Error(`AU build produced no bundle at ${au}`);
@@ -191,11 +193,15 @@ function buildPlugin({ version = catalogVersion(), formats = DEFAULT_FORMATS, ar
   }
 
   if (formats.includes('VST3') && !fs.existsSync(vst3)) throw new Error(`VST3 build produced no bundle at ${vst3}`);
+  if (formats.includes('Standalone') && !fs.existsSync(standalone)) {
+    throw new Error(`Standalone build produced no app at ${standalone}`);
+  }
 
   return {
     version,
     au: formats.includes('AU') ? au : null,
     vst3: formats.includes('VST3') ? vst3 : null,
+    standalone: formats.includes('Standalone') ? standalone : null,
   };
 }
 
@@ -238,8 +244,9 @@ function runDspTests() {
 function main() {
   const test = process.argv.includes('--test');
   const built = buildPlugin();
-  if (built.au) console.log(`\nAU   ${path.relative(ROOT, built.au)}`);
-  if (built.vst3) console.log(`\nVST3 ${path.relative(ROOT, built.vst3)}`);
+  if (built.au) console.log(`\nAU         ${path.relative(ROOT, built.au)}`);
+  if (built.vst3) console.log(`\nVST3       ${path.relative(ROOT, built.vst3)}`);
+  if (built.standalone) console.log(`\nStandalone ${path.relative(ROOT, built.standalone)}`);
   if (test) runDspTests();
 }
 

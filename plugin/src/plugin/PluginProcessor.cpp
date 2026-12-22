@@ -9,6 +9,8 @@ SoulAudioProcessor::SoulAudioProcessor()
     : juce::AudioProcessor (BusesProperties()
                                 .withInput ("Input", juce::AudioChannelSet::stereo(), true)
                                 .withOutput ("Output", juce::AudioChannelSet::stereo(), true)),
+      // The state tree type and parameter IDs ("soul", "output", "bypass")
+      // stay unchanged so existing Logic Pro / DAW sessions recall cleanly.
       apvts (*this, nullptr, "SOUL", createParameterLayout())
 {
     soulParameter = apvts.getRawParameterValue ("soul");

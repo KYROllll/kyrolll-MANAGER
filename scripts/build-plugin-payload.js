@@ -6,7 +6,8 @@
  * macOS payload — built from the real JUCE plug-in in `plugin/`:
  *   kyrolll SOUL.component  AUv2 (kyrolll manufacturer, kyrolll SOUL product)
  *   kyrolll SOUL.vst3       VST3 module with the plug-in's own moduleinfo.json
- * Both bundles are universal Mach-O and ad-hoc signed so arm64 hosts load them.
+ *   kyrolll SOUL.app        Standalone desktop application
+ * All bundles are universal Mach-O and ad-hoc signed so arm64 hosts load them.
  *
  * Windows payload — the same `plugin/` sources compiled with MSVC into a VST3
  * bundle for x86_64, produced on Windows (locally or by the
@@ -109,9 +110,11 @@ function buildMacPackage(plugin, built) {
     // re-sign in place: `ditto` keeps bundle layout, code and metadata intact.
     run('ditto', [built.au, path.join(staging, `${plugin.name}.component`)]);
     run('ditto', [built.vst3, path.join(staging, `${plugin.name}.vst3`)]);
+    run('ditto', [built.standalone, path.join(staging, `${plugin.name}.app`)]);
 
     const au = path.join(staging, `${plugin.name}.component`);
     const vst3 = path.join(staging, `${plugin.name}.vst3`);
+    const standalone = path.join(staging, `${plugin.name}.app`);
 
     const auVersion = execFileSync('plutil', ['-extract', 'CFBundleShortVersionString', 'raw', path.join(au, 'Contents', 'Info.plist')], {
       encoding: 'utf8',
@@ -120,6 +123,7 @@ function buildMacPackage(plugin, built) {
 
     signBundle(au);
     signBundle(vst3);
+    signBundle(standalone);
 
     fs.mkdirSync(outDir, { recursive: true });
     const archive = path.join(outDir, `${plugin.id}-${plugin.version}-mac.zip`);
@@ -237,11 +241,14 @@ function main() {
 
   if (catalogVersion() !== catalog.plugins[0].version) throw new Error('catalog version drift');
 
-  for (const plugin of catalog.plugins) {
+  // Only kyrolll SOUL is compiled from `plugin/`. Other catalog entries (for
+  // example kyrolll MELTDOWN) ship their own staged package and must never be
+  // rebuilt from the SOUL sources.
+  for (const plugin of catalog.plugins.filter((entry) => entry.id === 'kyrolll-soul')) {
     const archives = { mac: null, win: null };
 
     if (IS_MAC) {
-      const built = buildPlugin({ version: plugin.version, formats: 'AU VST3' });
+      const built = buildPlugin({ version: plugin.version, formats: 'AU VST3 Standalone' });
       archives.mac = buildMacPackage(plugin, built);
       // A Windows archive published earlier for this exact version is reused
       // untouched; packaging on macOS never invents one.

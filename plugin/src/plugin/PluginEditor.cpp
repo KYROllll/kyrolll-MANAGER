@@ -19,6 +19,72 @@ juce::String trimText (double value)
     const auto shown = std::abs (value) < 0.05 ? 0.0 : value;
     return juce::String::formatted ("%+.1f dB", shown);
 }
+
+// Matches the kyrolll.store card lockup: the wordmark and SOUL sit on one
+// baseline with the title's display tracking and one mono word-space.
+constexpr float brandTrackingEm = -0.02f;
+constexpr float brandWordGapEm = 0.55f;
+
+float brandLogoAspect()
+{
+    const auto& logo = kyro::brand::brandLogo();
+
+    if (logo.isNull())
+        return 0.0f;
+
+    return float (logo.getWidth()) / float (logo.getHeight());
+}
+
+float brandLockupWidth (float height)
+{
+    const auto aspect = brandLogoAspect();
+
+    if (aspect <= 0.0f || height <= 0.0f)
+        return 0.0f;
+
+    const auto soulFont = kyro::theme::mono (height, true);
+    const auto trackedFont = soulFont.withExtraKerningFactor (brandTrackingEm);
+    const auto soulWidth = juce::TextLayout::getStringWidth (trackedFont, "SOUL");
+
+    return height * aspect + height * brandWordGapEm + soulWidth + 2.0f;
+}
+
+/** Draws the lowercase kyrolll logo + SOUL wordmark as one editorial lockup. */
+void drawBrandLockup (juce::Graphics& graphics, juce::Rectangle<float> area,
+                      float height, juce::Colour soulColour,
+                      juce::Justification justification)
+{
+    const auto& logo = kyro::brand::brandLogo();
+    const auto aspect = brandLogoAspect();
+
+    if (logo.isNull() || aspect <= 0.0f || height <= 0.0f || area.isEmpty())
+        return;
+
+    const auto logoWidth = height * aspect;
+    const auto gap = height * brandWordGapEm;
+    const auto soulFont = kyro::theme::mono (height, true);
+    const auto trackedFont = soulFont.withExtraKerningFactor (brandTrackingEm);
+    const auto soulWidth = juce::TextLayout::getStringWidth (trackedFont, "SOUL") + 2.0f;
+    const auto totalWidth = logoWidth + gap + soulWidth;
+    const auto centreY = area.getCentreY();
+    const auto x = justification.testFlags (juce::Justification::right)
+                       ? area.getRight() - totalWidth
+                       : (justification.testFlags (juce::Justification::horizontallyCentred)
+                              ? area.getCentreX() - totalWidth * 0.5f
+                              : area.getX());
+
+    graphics.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
+    graphics.drawImage (logo, juce::Rectangle<float> (x, centreY - height * 0.5f,
+                                                       logoWidth, height));
+
+    kyro::theme::drawTrackedText (graphics, "SOUL",
+                                  juce::Rectangle<float> (x + logoWidth + gap,
+                                                          centreY - height * 0.5f,
+                                                          soulWidth, height),
+                                  brandTrackingEm * height,
+                                  juce::Justification::centredLeft,
+                                  soulFont, soulColour);
+}
 } // namespace
 
 //==============================================================================
@@ -164,36 +230,13 @@ void SoulAudioProcessorEditor::paint (juce::Graphics& graphics)
     if (! emblem.getBounds().isEmpty())
         header.removeFromLeft (float (emblem.getBounds().getWidth()) + 16.0f);
 
-    auto wordmarkRow = header.removeFromTop (30.0f);
-    {
-        const auto& logo = kyro::brand::wordmarkLogo();
-        if (logo.isValid())
-        {
-            const auto scale = juce::jmin (wordmarkRow.getHeight() / (float) logo.getHeight(),
-                                           wordmarkRow.getWidth() / (float) logo.getWidth());
-            const auto drawWidth = (float) logo.getWidth() * scale;
-            const auto drawHeight = (float) logo.getHeight() * scale;
-            const juce::Rectangle<float> target (wordmarkRow.getX(),
-                                                wordmarkRow.getY() + (wordmarkRow.getHeight() - drawHeight) * 0.5f,
-                                                drawWidth, drawHeight);
-            graphics.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-            graphics.drawImage (logo, target);
-        }
-        else
-        {
-            kyro::theme::drawTrackedText (graphics, "kyrolll", wordmarkRow,
-                                          -1.4f, juce::Justification::centredLeft,
-                                          kyro::theme::wordmark (24.0f), kyro::theme::white);
-        }
-    }
+    auto brandRow = header.removeFromTop (32.0f);
+    drawBrandLockup (graphics,
+                     brandRow.removeFromLeft (brandLockupWidth (25.0f)),
+                     25.0f, kyro::theme::white,
+                     juce::Justification::centredLeft);
 
-    header.removeFromTop (6.0f);
-
-    kyro::theme::drawTrackedText (graphics, "SOUL", header.removeFromTop (16.0f),
-                                  4.0f, juce::Justification::centredLeft,
-                                  kyro::theme::mono (11.0f, true), kyro::theme::white);
-
-    header.removeFromTop (2.0f);
+    header.removeFromTop (4.0f);
 
     kyro::theme::drawTrackedText (graphics, "CHARACTER PROCESSOR  //  ANALOG SOUL SERIES",
                                   header.removeFromTop (12.0f),
@@ -251,12 +294,9 @@ void SoulAudioProcessorEditor::paint (juce::Graphics& graphics)
                                   1.2f, juce::Justification::centred,
                                   kyro::theme::mono (6.0f), kyro::theme::dim);
 
-    kyro::theme::drawTrackedText (graphics,
-                                  "MODEL SM-01   //   MATTE BLACK SERIES   //   kyrolll AUDIO",
-                                  serialBounds.toFloat(),
-                                  1.3f, juce::Justification::centred,
-                                  kyro::theme::mono (6.5f),
-                                  kyro::theme::dim);
+    // Footer sign-off: the lowercase kyrolll logo paired with SOUL.
+    drawBrandLockup (graphics, footerBrandBounds.toFloat(), 12.0f,
+                     kyro::theme::white, juce::Justification::centred);
 }
 
 //==============================================================================
@@ -285,8 +325,8 @@ void SoulAudioProcessorEditor::resized()
     scope.setBounds (row.removeFromLeft ((inner.getWidth() - 22) / 2)
                         .withSizeKeepingCentre (side, side));
 
-    // The emblem sits at the left of the masthead.
-    emblem.setBounds (headerBounds.withWidth (60).withSizeKeepingCentre (60, 60));
+    // The emblem sits at the left of the masthead, fully inside the header row.
+    emblem.setBounds (headerBounds.withWidth (68).withSizeKeepingCentre (68, 68));
 
     curveCaptionBounds = readoutBounds.withHeight (12);
     soulValue.setBounds (readoutBounds.withTrimmedTop (10));
@@ -305,5 +345,5 @@ void SoulAudioProcessorEditor::resized()
     bypassButton.setBounds (footerBounds.getRight() - 122, trimY + 4, 122, 34);
     bypassCaptionBounds = { footerBounds.getRight() - 122, trimY + 42, 122, 10 };
 
-    serialBounds = footerBounds.withTrimmedTop (footerBounds.getHeight() - 15);
+    footerBrandBounds = footerBounds.withTrimmedTop (footerBounds.getHeight() - 15);
 }

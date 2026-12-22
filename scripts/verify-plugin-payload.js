@@ -7,9 +7,10 @@
  * platforms contain genuine bundle layouts built from the plug-in in `plugin/`,
  * not placeholder text:
  *
- *   macOS  : kyrolll SOUL.component (AUv2) + kyrolll SOUL.vst3 (VST3), each with
- *            a universal Mach-O in Contents/MacOS, the kyrolll: kyrolll SOUL
- *            AudioComponents entry, and the exported factory the plist names.
+ *   macOS  : kyrolll SOUL.component (AUv2) + kyrolll SOUL.vst3 (VST3) +
+ *            kyrolll SOUL.app (Standalone), each with a universal Mach-O in
+ *            Contents/MacOS, the kyrolll: kyrolll SOUL AudioComponents entry,
+ *            and the exported factory the plist names.
  *   Windows: kyrolll SOUL.vst3 with a compiled PE32+ x64 module in
  *            Contents/x86_64-win that exports GetPluginFactory. A module shell
  *            fails this check: the Windows download is only published once the
@@ -121,8 +122,10 @@ async function checkMac(plugin, archive, version) {
 
   const au = findBundle(dir, '.component');
   const vst3 = findBundle(dir, '.vst3');
-  check('macOS archive contains an AU .component bundle', Boolean(au));
+      check('macOS archive contains an AU .component bundle', Boolean(au));
   check('macOS archive contains a VST3 .vst3 bundle', Boolean(vst3));
+  const standalone = findBundle(dir, '.app');
+  check('macOS archive contains a Standalone .app bundle', Boolean(standalone));
 
   if (au) {
     const binary = path.join(au, 'Contents', 'MacOS', path.basename(au, '.component'));
@@ -138,8 +141,8 @@ async function checkMac(plugin, archive, version) {
     check('AU AudioComponents name is "kyrolll: kyrolll SOUL"', component.name === 'kyrolll: kyrolll SOUL', component.name);
     check('AU AudioComponents description is "kyrolll SOUL"', component.description === 'kyrolll SOUL', component.description);
     check(
-      'AU AudioComponents keeps the KYRO manufacturer and Ksou subtype',
-      component.manufacturer === 'KYRO' && component.subtype === 'Ksou' && component.type === 'aufx'
+      'AU AudioComponents keeps the Kyro manufacturer and Ksl1 subtype',
+      component.manufacturer === 'Kyro' && component.subtype === 'Ksl1' && component.type === 'aufx'
     );
 
     const expectedVersion = version
@@ -181,6 +184,15 @@ async function checkMac(plugin, archive, version) {
       check('VST3 moduleinfo describes an Audio Module Class', info.Classes?.[0]?.Category === 'Audio Module Class');
       check('VST3 moduleinfo is a kyrolll plug-in', info['Factory Info']?.Vendor === 'kyrolll');
     }
+  }
+
+  if (standalone) {
+    const binary = path.join(standalone, 'Contents', 'MacOS', path.basename(standalone, '.app'));
+    check('Standalone bundle has Contents/MacOS binary', fs.existsSync(binary));
+    if (fs.existsSync(binary)) checkMachO(binary, 'Standalone');
+    const plist = readPlist(path.join(standalone, 'Contents', 'Info.plist'));
+    check('Standalone Info.plist version matches catalog', plist.CFBundleShortVersionString === version, plist.CFBundleShortVersionString);
+    check('Standalone Info.plist names kyrolll SOUL', plist.CFBundleName === plugin.name, plist.CFBundleName);
   }
 
   check('macOS archive is not a dummy', fs.statSync(archive).size > 1024 * 1024, `${fs.statSync(archive).size} bytes`);

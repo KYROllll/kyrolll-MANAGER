@@ -60,7 +60,7 @@ private:
     juce::Rectangle<int> trimCaptionBounds;
     juce::Rectangle<int> trimScaleBounds;
     juce::Rectangle<int> bypassCaptionBounds;
-    juce::Rectangle<int> serialBounds;
+    juce::Rectangle<int> footerBrandBounds;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (SoulAudioProcessorEditor)
 };

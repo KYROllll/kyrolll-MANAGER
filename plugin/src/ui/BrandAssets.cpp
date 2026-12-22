@@ -5,15 +5,85 @@
 #include <juce_core/juce_core.h>
 #include <juce_graphics/juce_graphics.h>
 
-namespace juce { Image juce_loadWithCoreImage (InputStream&); }
-
-#if JUCE_MAC
-#include <CoreGraphics/CoreGraphics.h>
-#include <ImageIO/ImageIO.h>
-#endif
-
 namespace kyro::brand
 {
+namespace
+{
+juce::Image buildBrandLogo()
+{
+    auto source = juce::ImageFileFormat::loadFrom (KyroSoulBrandData::kyrolll_logo_jpeg,
+                                                   KyroSoulBrandData::kyrolll_logo_jpegSize);
+
+    if (source.isNull())
+    {
+        DBG ("kyrolll brand logo failed to load");
+        return {};
+    }
+
+    const auto width = source.getWidth();
+    const auto height = source.getHeight();
+    juce::Image::BitmapData pixels (source, juce::Image::BitmapData::readOnly);
+
+    auto alphaAt = [&pixels] (int x, int y)
+    {
+        const auto colour = pixels.getPixelColour (x, y);
+        const auto luminance = (colour.getFloatRed()
+                                + colour.getFloatGreen()
+                                + colour.getFloatBlue()) / 3.0f;
+        const auto contrast = juce::jlimit (0.0f, 1.0f,
+                                            (luminance - 0.10f) / (0.82f - 0.10f));
+        return colour.getFloatAlpha() * contrast;
+    };
+
+    // Trim the black field to the ink, keeping a small clear margin so no
+    // anti-aliased edge can ever be clipped when the logo is drawn.
+    int minX = width;
+    int minY = height;
+    int maxX = -1;
+    int maxY = -1;
+
+    for (int y = 0; y < height; ++y)
+    {
+        for (int x = 0; x < width; ++x)
+        {
+            if (alphaAt (x, y) > 0.01f)
+            {
+                minX = juce::jmin (minX, x);
+                minY = juce::jmin (minY, y);
+                maxX = juce::jmax (maxX, x);
+                maxY = juce::jmax (maxY, y);
+            }
+        }
+    }
+
+    if (maxX < minX || maxY < minY)
+        return {};
+
+    constexpr int padding = 2;
+    minX = juce::jmax (0, minX - padding);
+    minY = juce::jmax (0, minY - padding);
+    maxX = juce::jmin (width - 1, maxX + padding);
+    maxY = juce::jmin (height - 1, maxY + padding);
+
+    juce::Image logo (juce::Image::ARGB, maxX - minX + 1, maxY - minY + 1, true);
+    juce::Image::BitmapData destination (logo, juce::Image::BitmapData::writeOnly);
+
+    for (int y = minY; y <= maxY; ++y)
+    {
+        for (int x = minX; x <= maxX; ++x)
+        {
+            const auto alpha = alphaAt (x, y);
+
+            if (alpha > 0.002f)
+                destination.setPixelColour (x - minX, y - minY,
+                                            juce::Colours::white.withAlpha (alpha));
+        }
+    }
+
+    return logo;
+}
+} // namespace
+
 const juce::Image& flowerMark()
 {
     static const juce::Image image = []
@@ -30,44 +100,9 @@ const juce::Image& flowerMark()
     return image;
 }
 
-const juce::Image& wordmarkLogo()
+const juce::Image& brandLogo()
 {
-    static const juce::Image image = []
-    {
-        juce::Image raw;
-
-#if JUCE_MAC
-        const void* data = KyroSoulBrandData::kyrolll0001_tiff;
-        const size_t size = static_cast<size_t> (KyroSoulBrandData::kyrolll0001_tiffSize);
-
-        if (data == nullptr || size == 0)
-            return juce::Image();
-
-        juce::MemoryInputStream stream (data, size, false);
-        raw = juce::juce_loadWithCoreImage (stream);
-#endif
-
-        if (raw.isNull())
-            return juce::Image();
-
-        // The source plate is near-black; treat those pixels as transparent so
-        // only the crisp white kyrolll letters remain (luminance -> alpha).
-        juce::Image out (juce::Image::ARGB, raw.getWidth(), raw.getHeight(), true);
-        for (int y = 0; y < raw.getHeight(); ++y)
-            for (int x = 0; x < raw.getWidth(); ++x)
-            {
-                const auto c = raw.getPixelAt (x, y);
-                const int lum = (c.getRed() + c.getGreen() + c.getBlue()) / 3;
-                if (lum < 8)
-                    out.setPixelAt (x, y, juce::Colours::transparentBlack);
-                else
-                    out.setPixelAt (x, y, juce::Colour::fromRGBA (255, 255, 255,
-                                                                  (juce::uint8) lum));
-            }
-
-        return out;
-    }();
-
+    static const juce::Image image = buildBrandLogo();
     return image;
 }
 } // namespace kyro::brand

@@ -14,7 +14,7 @@ without leaving kyrolll MANAGER.
 
 ## 1. Publish a higher plug-in version
 
-The current catalog ships **kyrolll SOUL 1.4.2**. To publish, for example,
+The current catalog ships **kyrolll SOUL 1.4.1**. To publish, for example,
 1.5.0:
 
 ```bash
@@ -314,15 +314,16 @@ macOS (`kyrolll-soul-<version>-mac.zip`):
 
 ```
 kyrolll SOUL.component/Contents/MacOS/kyrolll SOUL          universal Mach-O (arm64 + x86_64)
-kyrolll SOUL.component/Contents/Info.plist                  kyrolll: kyrolll SOUL · aufx · Ksou · KYRO
+kyrolll SOUL.component/Contents/Info.plist                  kyrolll: kyrolll SOUL · aufx · Ksl1 · Kyro
 kyrolll SOUL.vst3/Contents/MacOS/kyrolll SOUL                universal Mach-O
 kyrolll SOUL.vst3/Contents/Resources/moduleinfo.json        written by the plug-in build
+kyrolll SOUL.app/Contents/MacOS/kyrolll SOUL                 universal Mach-O standalone app
 ```
 
 The AU name is `kyrolll: kyrolll SOUL` because hosts split it at the colon:
 Logic Pro shows a **kyrolll** folder containing **kyrolll SOUL**. The
-4-character codes (`KYRO`, `Ksou`) never change, so existing sessions,
-the Logic scan cache and `auval -v aufx Ksou KYRO` keep working.
+4-character codes (`Kyro`, `Ksl1`) identify the plug-in, so existing sessions,
+the Logic scan cache and `auval -v aufx Ksl1 Kyro` keep working.
 
 Windows (`kyrolll-soul-<version>-win.zip`), produced by the workflow or by
 `npm run plugin:package` on a Windows host:

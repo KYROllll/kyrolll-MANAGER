@@ -41,24 +41,24 @@ else()
 endif()
 
 #-------------------------------------------------------------------------------
-# The official flower emblem, compiled into the binary.
+# The official flower emblem and brand logo, compiled into the binary.
 #-------------------------------------------------------------------------------
 juce_add_binary_data(KyroSoulBrandData
     SOURCES
         assets/brand/flower_mark.png
-        assets/brand/kyrolll-0001.tiff
+        assets/brand/kyrolll_logo.jpeg
     NAMESPACE
         KyroSoulBrandData)
 
 #-------------------------------------------------------------------------------
 # The plug-in
-#
-# kyrolll MANAGER ships AU + VST3. The 4-character codes are the ones every
-# published build has used (`KYRO` / `Ksou`): host-side plug-in state, Logic's
-# scan cache and `auval -v aufx Ksou KYRO` all key off them, so they must not
-# drift even though the display names are longer.
 #-------------------------------------------------------------------------------
-set(KYRO_SOUL_FORMATS "AU VST3" CACHE STRING "JUCE plug-in formats to build")
+# COMPANY_NAME is the manufacturer/vendor display name: Logic Pro groups the
+# AU and VST3 under lower-case `kyrolll`, and the VST3 moduleinfo Vendor reads
+# the same string. The four-character manufacturer code (`Kyro`) and plug-in
+# code (`Ksl1`) identify the plug-in to hosts. AU display name is stamped to
+# `kyrolll: kyrolll SOUL` by scripts/build-juce-plugin.js.
+set(KYRO_SOUL_FORMATS "AU VST3 Standalone" CACHE STRING "JUCE plug-in formats to build")
 separate_arguments(KYRO_SOUL_FORMATS)
 
 juce_add_plugin(KyroSoul
@@ -66,8 +66,8 @@ juce_add_plugin(KyroSoul
     COMPANY_NAME                "kyrolll"
     BUNDLE_ID                   "store.kyroill.soul"
     VERSION                     ${PROJECT_VERSION}
-    PLUGIN_MANUFACTURER_CODE    KYRO
-    PLUGIN_CODE                 Ksou
+    PLUGIN_MANUFACTURER_CODE    Kyro
+    PLUGIN_CODE                 Ksl1
     FORMATS                     ${KYRO_SOUL_FORMATS}
     IS_SYNTH                    FALSE
     NEEDS_MIDI_INPUT            FALSE
@@ -79,13 +79,19 @@ juce_add_plugin(KyroSoul
     VST3_CATEGORIES             Fx
     VST3_SUBCATEGORIES          Fx)
 
-# A linker-signed bundle (no _CodeSignature/CodeResources, Info.plist not bound)
-# is rejected by AudioComponentRegistrar, so Logic Pro never lists the AU.
-# Sign the AU bundle ad-hoc after every link; auval and Logic then see it.
+# A bundle without its generated Info.plist (or a linker-signed bundle with no
+# _CodeSignature/CodeResources) is rejected by AudioComponentRegistrar, so
+# Logic Pro never lists the AU. Copy the generated plist into every bundle and
+# sign the final bundle ad-hoc after link (and, for VST3, after moduleinfo.json).
 if(APPLE)
-    add_custom_command(TARGET KyroSoul_AU POST_BUILD
-        COMMAND codesign --force --deep --sign - "$<TARGET_FILE_DIR:KyroSoul_AU>/../.."
-        COMMENT "Signing kyrolll SOUL.component (ad-hoc)")
+    foreach(bundle_target IN ITEMS KyroSoul_AU KyroSoul_VST3 KyroSoul_Standalone)
+        add_custom_command(TARGET ${bundle_target} POST_BUILD
+            COMMAND "${CMAKE_COMMAND}" -E copy_if_different
+                "$<TARGET_PROPERTY:${bundle_target},MACOSX_BUNDLE_INFO_PLIST>"
+                "$<TARGET_BUNDLE_CONTENT_DIR:${bundle_target}>/Info.plist"
+            COMMAND codesign --force --deep --sign - "$<TARGET_BUNDLE_DIR:${bundle_target}>"
+            COMMENT "Bundling and signing ${bundle_target} (ad-hoc)")
+    endforeach()
 endif()
 
 target_sources(KyroSoul PRIVATE

@@ -47,10 +47,26 @@ public:
         ratio = 1.0f + 2.6f * u;
         thresholdDb = -9.0f - 6.0f * u;
         makeupDb = 5.2f * u;
+
+        // The compressor's release state can outlive a fast knob return to
+        // zero. Fade the stored gain reduction out over the last 1 % of
+        // travel, then clear it completely at zero, so 0 % is bit-identical
+        // dry again with no gain step.
+        reductionFade = u <= 0.0f ? 0.0f
+                                  : (u >= 0.01f ? 1.0f : u / 0.01f);
+
+        if (u <= 0.0f)
+        {
+            envelope = 0.0f;
+            gainReductionDb = 0.0f;
+        }
     }
 
     inline float process (float input) noexcept
     {
+        if (reductionFade <= 0.0f)
+            return input;
+
         const auto magnitude = std::fabs (input);
 
         const auto coefficient = magnitude > envelope ? attackCoefficient : releaseCoefficient;
@@ -70,7 +86,7 @@ public:
         gainReductionDb += (targetReduction - gainReductionDb) * (1.0f - gainCoefficient);
         gainReductionDb = flushDenormal (gainReductionDb);
 
-        return input * dbToGain (makeupDb - gainReductionDb);
+        return input * dbToGain (makeupDb - gainReductionDb * reductionFade);
     }
 
 private:
@@ -82,5 +98,6 @@ private:
     float ratio = 1.0f;
     float thresholdDb = -9.0f;
     float makeupDb = 0.0f;
+    float reductionFade = 0.0f;
 };
 } // namespace kyro::soul

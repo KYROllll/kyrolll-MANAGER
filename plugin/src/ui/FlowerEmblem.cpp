@@ -4,11 +4,6 @@
 
 namespace kyro
 {
-namespace
-{
-constexpr int plateSize = 256;
-} // namespace
-
 //==============================================================================
 FlowerEmblem::FlowerEmblem()
     : mark (brand::flowerMark())
@@ -24,31 +19,39 @@ void FlowerEmblem::buildPlate()
     if (mark.isNull())
         return;
 
-    // Flatten the artwork onto a square canvas once, then recolour it to pure
-    // white and keep only its alpha. One cached image, no per-frame work.
-    juce::Image square (juce::Image::ARGB, plateSize, plateSize, true);
+    // Keep the emblem at its native resolution: the cached plate has exactly
+    // the source's pixel dimensions, so no resampling happens before the
+    // panel draw and the mark stays sharp at every UI scale.
+    const auto width = mark.getWidth();
+    const auto height = mark.getHeight();
 
-    {
-        juce::Graphics graphics (square);
-        graphics.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
-        graphics.drawImage (mark,
-                            juce::Rectangle<float> (0.0f, 0.0f,
-                                                    float (plateSize), float (plateSize)),
-                            juce::RectanglePlacement::centred);
-    }
+    plate = juce::Image (juce::Image::ARGB, width, height, true);
 
-    plate = juce::Image (juce::Image::ARGB, plateSize, plateSize, true);
-
-    juce::Image::BitmapData source (square, juce::Image::BitmapData::readOnly);
+    juce::Image::BitmapData source (mark, juce::Image::BitmapData::readOnly);
     juce::Image::BitmapData destination (plate, juce::Image::BitmapData::writeOnly);
 
-    for (int y = 0; y < plateSize; ++y)
+    for (int y = 0; y < height; ++y)
     {
-        for (int x = 0; x < plateSize; ++x)
+        for (int x = 0; x < width; ++x)
         {
-            const auto alpha = source.getPixelColour (x, y).getFloatAlpha();
+            const auto colour = source.getPixelColour (x, y);
+            const auto sourceAlpha = colour.getFloatAlpha();
 
-            if (alpha <= 0.001f)
+            if (sourceAlpha <= 0.001f)
+                continue;
+
+            // The supplied flower carries its line work and petal shading in
+            // the grey RGB values (its alpha is nearly solid inside the
+            // silhouette). Luminance -> alpha with a crisp contrast curve
+            // keeps the black gaps, outlines and "<<" centre while printing
+            // the petals in pure white on the black panel.
+            const auto luminance = (colour.getFloatRed()
+                                    + colour.getFloatGreen()
+                                    + colour.getFloatBlue()) / 3.0f;
+            const auto contrast = juce::jlimit (0.0f, 1.0f, (luminance - 0.22f) / (0.80f - 0.22f));
+            const auto alpha = sourceAlpha * contrast;
+
+            if (alpha <= 0.002f)
                 continue;
 
             destination.setPixelColour (x, y, theme::white.withAlpha (alpha));
@@ -72,7 +75,7 @@ void FlowerEmblem::paint (juce::Graphics& graphics)
     if (plate.isNull())
         return;
 
-    const auto markArea = bounds.reduced (bounds.getWidth() * 0.17f);
+    const auto markArea = bounds.reduced (bounds.getWidth() * 0.16f);
 
     graphics.setImageResamplingQuality (juce::Graphics::highResamplingQuality);
     graphics.drawImage (plate, markArea);

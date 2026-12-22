@@ -570,6 +570,279 @@ void testWowChangesWithSoul()
     check (cleanWorst < 1.0e-6, "0% leaves the waveform untouched");
     check (warmedWorst > 0.02, "100% has audible transport movement");
 }
+
+void testLowDriveIsNoiseFree()
+{
+    // The ADAA quotient must not bury quiet material in rounding noise. A
+    // low-level tone through the saturator and the low-drive engine has to
+    // stay smooth, with no sample-to-sample spikes.
+    const auto maxSlope = twoPi * 1000.0 / fs;
+
+    for (float amplitude : { 1.0e-2f, 1.0e-3f, 1.0e-4f, 1.0e-5f })
+    {
+        kyro::soul::TapeSaturator saturator;
+        saturator.prepare (fs);
+        saturator.setAsymmetry (0.08f);
+
+        double worstStep = 0.0;
+        auto previous = 0.0;
+
+        for (int i = 0; i < 24000; ++i)
+        {
+            const auto input = amplitude * float (std::sin (twoPi * 1000.0 * double (i) / fs));
+            const auto output = double (saturator.process (input));
+
+            if (i > 4800)
+                worstStep = std::max (worstStep, std::abs (output - previous));
+
+            previous = output;
+        }
+
+        check (worstStep < double (amplitude) * maxSlope * 2.0,
+               "quiet input through the saturator stays smooth, with no rounding hiss");
+    }
+
+    for (float percent : { 1.0f, 5.0f, 10.0f })
+    {
+        const auto input = sine (1000.0, 24000, 1.0e-3f);
+        auto left = input;
+        auto right = input;
+        auto engine = makeEngine ({ percent, 0.0f, false });
+        runEngine (engine, left, right);
+
+        double worstStep = 0.0;
+
+        for (int i = 4800; i < int (left.size()); ++i)
+            worstStep = std::max (worstStep,
+                                  std::abs (double (left[size_t (i)]) - double (left[size_t (i - 1)])));
+
+        // The dry 1 kHz tone at 1e-3 steps by ~1.3e-4 per sample; even with
+        // low drive, glue and tone active the step must stay in that ballpark.
+        check (worstStep < 1.0e-3, "low-drive engine output has no low-level hiss spikes");
+    }
+}
+
+void testIdleSilenceEverywhere()
+{
+    // Zero input must produce exact digital zero at every knob/trim/bypass
+    // combination, not merely a quiet noise floor.
+    bool exact = true;
+
+    for (float percent : { 0.0f, 1.0f, 5.0f, 10.0f, 25.0f, 50.0f, 75.0f, 100.0f })
+    {
+        for (float trim : { -12.0f, 0.0f, 12.0f })
+        {
+            for (bool bypassed : { false, true })
+            {
+                std::vector<float> silentLeft (24000, 0.0f);
+                std::vector<float> silentRight (24000, 0.0f);
+                auto engine = makeEngine ({ percent, trim, bypassed });
+                runEngine (engine, silentLeft, silentRight, 256);
+
+                for (auto value : silentLeft)
+                    exact = exact && value == 0.0f;
+
+                for (auto value : silentRight)
+                    exact = exact && value == 0.0f;
+            }
+        }
+    }
+
+    check (exact, "idle input is exactly digital silence at every setting");
+
+    // After hot material, every stage's tail must still settle to exact zero
+    // and never leave subnormal crumbs behind.
+    bool tailSilent = true;
+
+    for (float percent : { 25.0f, 100.0f })
+    {
+        auto hot = deterministicNoise (4096, 0.8f, 42u);
+        auto left = hot;
+        auto right = hot;
+        auto engine = makeEngine ({ percent, 0.0f, false });
+        runEngine (engine, left, right);
+
+        std::vector<float> silentLeft (int (fs * 4.0), 0.0f);
+        std::vector<float> silentRight (int (fs * 4.0), 0.0f);
+        runEngine (engine, silentLeft, silentRight);
+
+        for (int i = int (fs * 3.0); i < int (silentLeft.size()); ++i)
+        {
+            tailSilent = tailSilent && silentLeft[size_t (i)] == 0.0f
+                                    && silentRight[size_t (i)] == 0.0f
+                                    && std::fpclassify (silentLeft[size_t (i)]) != FP_SUBNORMAL
+                                    && std::fpclassify (silentRight[size_t (i)]) != FP_SUBNORMAL;
+        }
+    }
+
+    check (tailSilent, "hot material decays to exact digital silence");
+}
+
+void testImpulseAndSweep()
+{
+    for (float percent : { 0.0f, 50.0f, 100.0f })
+    {
+        std::vector<float> left (int (fs * 2.0), 0.0f);
+        std::vector<float> right (int (fs * 2.0), 0.0f);
+        const auto impulseAt = int (fs * 0.1);
+        left[size_t (impulseAt)] = 1.0f;
+        right[size_t (impulseAt)] = 1.0f;
+
+        auto engine = makeEngine ({ percent, 0.0f, false });
+        runEngine (engine, left, right);
+
+        bool silenceBefore = true;
+        bool finite = true;
+        bool bounded = true;
+
+        for (int i = 0; i < impulseAt; ++i)
+            silenceBefore = silenceBefore && left[size_t (i)] == 0.0f && right[size_t (i)] == 0.0f;
+
+        for (auto value : left)
+        {
+            finite = finite && std::isfinite (value);
+            bounded = bounded && std::abs (value) <= 1.001f;
+        }
+
+        for (auto value : right)
+        {
+            finite = finite && std::isfinite (value);
+            bounded = bounded && std::abs (value) <= 1.001f;
+        }
+
+        check (silenceBefore, "silence before an impulse stays exact zero");
+        check (finite && bounded, "impulse response is finite and inside the safety ceiling");
+
+        if (percent == 0.0f)
+        {
+            bool exactPassThrough = left[size_t (impulseAt)] == 1.0f;
+
+            for (int i = impulseAt + 1; i < int (left.size()); ++i)
+                exactPassThrough = exactPassThrough && left[size_t (i)] == 0.0f
+                                                      && right[size_t (i)] == 0.0f;
+
+            check (exactPassThrough, "0% passes a unit impulse through untouched");
+        }
+    }
+
+    // A 20 Hz → 20 kHz log sweep at three settings, then a long silent tail.
+    const auto sweepSamples = int (fs * 2.0);
+    std::vector<float> sweep (static_cast<std::size_t> (sweepSamples));
+    double phase = 0.0;
+
+    for (int i = 0; i < sweepSamples; ++i)
+    {
+        const auto t = double (i) / double (sweepSamples - 1);
+        const auto frequency = 20.0 * std::pow (1000.0, t);
+        phase += twoPi * frequency / fs;
+        sweep[size_t (i)] = 0.35f * float (std::sin (phase));
+    }
+
+    for (float percent : { 0.0f, 50.0f, 100.0f })
+    {
+        auto left = sweep;
+        auto right = sweep;
+        left.resize (size_t (sweepSamples + int (fs * 6.0)), 0.0f);
+        right.resize (size_t (sweepSamples + int (fs * 6.0)), 0.0f);
+
+        auto engine = makeEngine ({ percent, 0.0f, false });
+        runEngine (engine, left, right);
+
+        bool finite = true;
+        bool bounded = true;
+
+        for (auto value : left)
+        {
+            finite = finite && std::isfinite (value);
+            bounded = bounded && std::abs (value) <= 1.001f;
+        }
+
+        bool tailZero = true;
+
+        for (int i = sweepSamples + int (fs * 5.0); i < int (left.size()); ++i)
+            tailZero = tailZero && left[size_t (i)] == 0.0f && right[size_t (i)] == 0.0f;
+
+        check (finite && bounded, "sweep output is finite and inside the safety ceiling");
+        check (tailZero, "silence after a sweep settles to exact zero");
+    }
+}
+
+void testBypassTransitionAndReturnToZero()
+{
+    const auto dry = sine (330.0, int (fs * 2.0), 0.4f);
+    auto left = dry;
+    auto right = dry;
+
+    auto engine = makeEngine ({ 100.0f, 0.0f, false });
+    const auto total = int (left.size());
+    const auto bypassOnAt = int (fs * 0.5);
+    const auto bypassOffAt = int (fs * 1.3);
+
+    for (int offset = 0; offset < total; offset += 64)
+    {
+        const auto count = std::min (64, total - offset);
+        const auto bypassed = offset >= bypassOnAt && offset < bypassOffAt;
+        float* pointers[2] { left.data() + offset, right.data() + offset };
+        engine.setParameters ({ 100.0f, 0.0f, bypassed });
+        engine.process (pointers, 2, count);
+    }
+
+    double worstStep = 0.0;
+
+    for (int i = 1; i < total; ++i)
+    {
+        const auto nearOn = i >= bypassOnAt - 128 && i <= bypassOnAt + 4096;
+        const auto nearOff = i >= bypassOffAt - 128 && i <= bypassOffAt + 4096;
+
+        if (nearOn || nearOff)
+            worstStep = std::max (worstStep,
+                                  std::abs (double (left[size_t (i)]) - double (left[size_t (i - 1)])));
+    }
+
+    check (worstStep < 0.05, "bypass wet/dry transitions are click-free");
+
+    bool exactDry = true;
+
+    for (int i = bypassOnAt + int (fs * 0.15); i < bypassOffAt; ++i)
+        exactDry = exactDry && left[size_t (i)] == dry[size_t (i)]
+                            && right[size_t (i)] == dry[size_t (i)];
+
+    check (exactDry, "bypass settles to the exact input sample");
+
+    bool wetReturned = false;
+
+    for (int i = bypassOffAt + int (fs * 0.15); i < total; ++i)
+        wetReturned = wetReturned || std::abs (double (left[size_t (i)]) - double (dry[size_t (i)])) > 1.0e-3;
+
+    check (wetReturned, "leaving bypass restores the processed signal");
+
+    // Returning SOUL from 100 % to 0 % must converge to the bit-exact dry
+    // signal too (the transport, tone stack, glue and smoothers all release
+    // cleanly, and the bypass-style snap lands the macro exactly on zero).
+    auto noisy = deterministicNoise (int (fs * 2.0), 0.4f, 2024u);
+    auto wetToDry = noisy;
+    auto wetToDryRight = noisy;
+    const auto returnTotal = int (wetToDry.size());
+    const auto backToZeroAt = int (fs * 0.5);
+
+    auto revertEngine = makeEngine ({ 100.0f, 0.0f, false });
+
+    for (int offset = 0; offset < returnTotal; offset += 64)
+    {
+        const auto count = std::min (64, returnTotal - offset);
+        float* returnPointers[2] { wetToDry.data() + offset, wetToDryRight.data() + offset };
+        revertEngine.setParameters ({ offset >= backToZeroAt ? 0.0f : 100.0f, 0.0f, false });
+        revertEngine.process (returnPointers, 2, count);
+    }
+
+    bool returnedExact = true;
+
+    for (int i = backToZeroAt + int (fs * 0.5); i < returnTotal; ++i)
+        returnedExact = returnedExact && wetToDry[size_t (i)] == noisy[size_t (i)]
+                                      && wetToDryRight[size_t (i)] == noisy[size_t (i)];
+
+    check (returnedExact, "turning SOUL back to 0% returns the bit-exact dry signal");
+}
 } // namespace
 
 //==============================================================================
@@ -594,6 +867,10 @@ int main()
     testImpulseTiming();
     testAllSettingsFinite();
     testWowChangesWithSoul();
+    testLowDriveIsNoiseFree();
+    testIdleSilenceEverywhere();
+    testImpulseAndSweep();
+    testBypassTransitionAndReturnToZero();
 
     std::cout << (failures == 0 ? "PASS" : "FAIL")
               << " — " << checks - failures << '/' << checks << " checks\n";

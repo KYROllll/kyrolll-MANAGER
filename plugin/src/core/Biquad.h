@@ -100,12 +100,21 @@ public:
 
     inline float process (float input) noexcept
     {
-        const auto output = b0 * input + z1;
-        z1 = b1 * input - a1 * output + z2;
-        z2 = b2 * input - a2 * output;
+        const auto x = flushDenormal (input);
+        const auto output = b0 * x + z1;
+        z1 = b1 * x - a1 * output + z2;
+        z2 = b2 * x - a2 * output;
 
-        z1 = flushDenormal (z1);
-        z2 = flushDenormal (z2);
+        // Flush the two delay states together. Zeroing one state on its own
+        // while the other is still above the threshold injects energy into
+        // the filter, which can sustain a faint limit cycle forever in a
+        // low-damped band. Jointly clearing both lets a tail land on exact
+        // digital silence instead.
+        if (std::fabs (z1) < 1.0e-22f && std::fabs (z2) < 1.0e-22f)
+        {
+            z1 = 0.0f;
+            z2 = 0.0f;
+        }
 
         return output;
     }

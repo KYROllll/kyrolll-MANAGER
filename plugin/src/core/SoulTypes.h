@@ -56,10 +56,12 @@ inline float softLimit (float value, float threshold = 0.92f) noexcept
     return value < 0.0f ? -limited : limited;
 }
 
-/** Keeps sub-normal floats out of every recursive stage, portably. */
+/** Keeps sub-normal floats and the ultra-low tail out of every recursive
+    stage, portably. -400 dB is far below any audible floor; single-state
+    stages can truncate there and still land on exact digital silence. */
 inline float flushDenormal (float value) noexcept
 {
-    return std::fabs (value) < 1.0e-25f ? 0.0f : value;
+    return std::fabs (value) < 1.0e-20f ? 0.0f : value;
 }
 
 //==============================================================================
@@ -86,6 +88,15 @@ public:
     inline float next() noexcept
     {
         current += (target - current) * coefficient;
+
+        // A one-pole ramp in float arithmetic stalls a few ULPs short of its
+        // target (the increment rounds to zero), which would leave a tiny wet
+        // residue after a return to 0 % / bypass instead of the exact target.
+        // Snap once the remaining gap is below -80 dB, which is also comfortably
+        // larger than that float stalling gap.
+        if (std::fabs (target - current) <= 1.0e-4f)
+            current = target;
+
         current = flushDenormal (current);
         return current;
     }

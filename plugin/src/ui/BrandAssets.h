@@ -6,16 +6,21 @@ namespace kyro::brand
 {
 /**
     The official kyrolll flower emblem, compiled into the binary from
-    `assets/brand/flower_mark.png`. Loaded once and cached.
+    `assets/brand/flower_mark.png` at its native 352 × 352 resolution. Loaded
+    once and cached.
 */
 const juce::Image& flowerMark();
 
-/** The official kyrolll wordmark, loaded from the bundled TIFF. */
-const juce::Image& wordmarkLogo();
+/**
+    The official kyrolll brand logo, compiled into the binary from
+    `assets/brand/kyrolll_logo.jpeg` (the original 1888 × 541 artwork). The
+    cached image is keyed to pure white on transparent, with the black field
+    removed and the ink tightly cropped with a small clear margin. Loaded once
+    and cached.
+*/
+const juce::Image& brandLogo();
 
-// Must match the BinaryData symbol generated for flower_mark.png.
+// Must match the BinaryData symbols generated for the brand assets.
 constexpr char kFlowerMarkSymbol[] = "flower_mark";
-
-// Must match the BinaryData symbol generated for kyrolll-0001.tiff.
-constexpr char kWordmarkSymbol[] = "kyrolll0001_tiff";
+constexpr char kBrandLogoSymbol[] = "kyrolll_logo";
 } // namespace kyro::brand

@@ -47,33 +47,60 @@ public:
     /** `input` is already driven; the stage only shapes. */
     inline float process (float input) noexcept
     {
-        const auto delta = input - previousInput;
+        // Evaluate the ADAA quotient in double precision. For quiet material
+        // the two antiderivatives are nearly equal, and subtracting float
+        // precision log(cosh) values there would bury the signal in rounding
+        // noise (a low-level hiss). The closed form is also evaluated with a
+        // small-argument series so log(cosh) keeps full relative accuracy near
+        // zero instead of cancelling |x| - ln 2.
+        const auto x = double (flushDenormal (input));
+        const auto previous = double (previousInput);
+        const auto delta = x - previous;
 
-        float shaped;
+        double shaped;
 
-        if (std::fabs (delta) > 1.0e-6f)
-            shaped = (antiderivative (input) - antiderivative (previousInput)) / delta;
+        if (std::fabs (delta) > 1.0e-6)
+            shaped = (antiderivative (x) - antiderivative (previous)) / delta;
         else
-            shaped = std::tanh (0.5f * (input + previousInput))
-                     + asymmetry * 0.25f * (input + previousInput) * (input + previousInput);
+        {
+            const auto mid = 0.5 * (x + previous);
+            shaped = std::tanh (mid) + double (asymmetry) * mid * mid;
+        }
 
-        previousInput = input;
+        previousInput = float (x);
 
         // One-pole DC blocker, so asymmetry never leaves an offset on the bus.
-        const auto blocked = shaped - dcPreviousInput + dcCoefficient * dcPreviousOutput;
-        dcPreviousInput = shaped;
-        dcPreviousOutput = flushDenormal (blocked);
+        const auto blocked = shaped - double (dcPreviousInput)
+                             + double (dcCoefficient) * double (dcPreviousOutput);
+        dcPreviousInput = flushDenormal (float (shaped));
+        dcPreviousOutput = flushDenormal (float (blocked));
 
-        return blocked;
+        return dcPreviousOutput;
     }
 
 private:
-    inline float antiderivative (float x) const noexcept
+    inline double antiderivative (double x) const noexcept
     {
         const auto a = std::fabs (x);
-        // log(cosh(x)) written so it cannot overflow for large driven samples.
-        const auto logCosh = a + std::log1p (std::exp (-2.0f * a)) - 0.69314718055994530942f;
-        return logCosh + asymmetry * x * x * x * (1.0f / 3.0f);
+        double logCosh;
+
+        if (a < 0.25)
+        {
+            // log(cosh(x)) = x^2/2 - x^4/12 + x^6/45 - 17x^8/2520 + ...
+            const auto a2 = a * a;
+            logCosh = a2 * (0.5 + a2 * (-1.0 / 12.0
+                                        + a2 * (1.0 / 45.0
+                                                + a2 * (-17.0 / 2520.0
+                                                        + a2 * (31.0 / 14175.0
+                                                                - a2 * (691.0 / 935550.0))))));
+        }
+        else
+        {
+            // log(cosh(x)) written so it cannot overflow for large driven samples.
+            logCosh = a + std::log1p (std::exp (-2.0 * a)) - 0.693147180559945309417232121458176568;
+        }
+
+        return logCosh + double (asymmetry) * x * x * x * (1.0 / 3.0);
     }
 
     float asymmetry = 0.0f;

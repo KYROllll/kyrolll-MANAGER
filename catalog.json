@@ -1,11 +1,11 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-19T08:34:59Z",
+  "updatedAt": "2026-12-22T13:08:50Z",
   "channel": "stable",
   "app": {
     "name": "kyrolll MANAGER",
-    "latestVersion": "1.0.25",
-    "updateNumber": 25,
+    "latestVersion": "1.0.26",
+    "updateNumber": 26,
     "releasedAt": "2026-12-01",
     "releaseNotes": [
       "App updates carry an explicit update number compared against the installed build",
@@ -17,19 +17,19 @@
     ],
     "downloads": {
       "macArm64": {
-        "url": "https://github.com/KYROllll/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-1.0.25-arm64.dmg",
-        "size": 143244249,
-        "sha256": "b0198523ba46d55f99e6b8d437468bece26696b3e437b6228937a3ead66485a7"
+        "url": "https://github.com/KYROllll/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-1.0.26-arm64.dmg",
+        "size": 160199254,
+        "sha256": "6255a7b757fc8712b9fcff39185ea114629f8883aa636a63a4c1a973a9f9fd87"
       },
       "macIntel": {
-        "url": "https://github.com/KYROllll/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-1.0.25-x64.dmg",
-        "size": 147841084,
-        "sha256": "b97ada6dc65bacf5f266b4c62a2dca38c934d9c4df1dd316563c18557707797b"
+        "url": "https://github.com/KYROllll/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-1.0.26-x64.dmg",
+        "size": 164786908,
+        "sha256": "c99607e98ed98c6ff167d50582777c946fa09812571a16d3e4c6fd5cbc685d51"
       },
       "win": {
-        "url": "https://github.com/KYROllll/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-Setup-1.0.25.exe",
-        "size": 130534304,
-        "sha256": "a14f8abbede53068139a95c4b514c382e260a5ef34d6f0e858460ffae7d04457"
+        "url": "https://github.com/KYROllll/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-Setup-1.0.26.exe",
+        "size": 147407666,
+        "sha256": "d6d2b9344442da626b31ba352d769c2d39d18797c45724ac5c884ab80f1d92bc"
       }
     },
     "downloadPage": "https://github.com/KYROllll/kyrolll-MANAGER/releases/latest"
@@ -38,7 +38,7 @@
     {
       "id": "kyrolll-soul",
       "name": "kyrolll SOUL",
-      "version": "1.4.0",
+      "version": "1.4.1",
       "tagline": "Vintage sample character, one knob.",
       "description": "A one-knob vintage sample-character processor: tape drive and glue, the low-mid body of a vintage console, a smoothly closed top end and a subtle transport drift. At 0 % it is bit-for-bit the dry take, and it is completely silent when nothing is playing.",
       "identifier": "store.kyrolll.soul",
@@ -47,21 +47,22 @@
         "VST3"
       ],
       "featured": true,
-      "releasedAt": "2026-12-12",
-      "size": 12986562,
+      "releasedAt": "2026-12-22",
+      "size": 21551772,
       "downloads": {
         "mac": {
-          "url": "https://raw.githubusercontent.com/KYROllll/kyrolll-MANAGER/main/resources/plugins/kyrolll-soul-1.4.0-mac.zip",
-          "fallbackUrl": "app://plugins/kyrolll-soul-1.4.0-mac.zip",
-          "sha256": "dfecc372627bf7cdcbb01adb447ca8b217d348912468a3fb597596a5eb9f2157",
-          "size": 12986562
+          "url": "https://raw.githubusercontent.com/KYROllll/kyrolll-MANAGER/main/resources/plugins/kyrolll-soul-1.4.1-mac.zip",
+          "fallbackUrl": "app://plugins/kyrolll-soul-1.4.1-mac.zip",
+          "sha256": "07dc493b2abea222a79cee26600655c6e2c7f6a3bf6d726e215dab8046cbd6b3",
+          "size": 21551772
         }
       },
       "releaseNotes": [
-        "Ships the real kyrolll SOUL plug-in: the full DSP chain, compiled as a genuine Audio Unit and VST3",
+        "Refreshed kyrolll brand logo and faceplate lockup",
+        "Hardened DSP stability and expanded engine test coverage",
+        "Ships the real kyrolll SOUL plug-in as a universal Audio Unit, VST3 and Standalone app",
         "One SOUL control drives tape saturation, glue, tone and wow/flutter; 0 % stays bit-identical to the dry signal, with no noise floor",
-        "New editor with the SOUL wheel, OUTPUT trim and BYPASS, and plug-in state that survives save and reload",
-        "Audio Unit passes auval -strict with zero warnings and still appears under kyrolll as kyrolll SOUL",
+        "Audio Unit passes auval -strict with zero warnings and appears under kyrolll as kyrolll SOUL",
         "macOS builds are universal (Apple Silicon + Intel)"
       ],
       "image": "../assets/kyrolll-soul-plugin.png",
@@ -89,14 +90,16 @@
         "mac": {
           "url": "https://raw.githubusercontent.com/KYROllll/kyrolll-MANAGER/main/resources/plugins/kyrolll-meltdown-1.0.0-mac.zip",
           "fallbackUrl": "app://plugins/kyrolll-meltdown-1.0.0-mac.zip",
-          "sha256": "baf77e4a55270b836c6cc1bdb7d33bbdd5eb8e6bf5143e4cbc4ff73d29a6dab3",
-          "size": 16243946
+          "sha256": "23a46cb074432a9da753d83759d80ed2fdbaefe08e9345d9dde2dd7844071af4",
+          "size": 16024913
         }
       },
       "releaseNotes": [
         "Thermal circuit melter: 4X oversampled SAG, SMEAR, CORROSION and CHAR — WARM, LIQUID and CRITICAL modes",
         "Thermal CORE TEMP porthole, EMBER vents, OVERLOAD surge and true bypass",
         "Plug-in state survives save and reload; 0% MIX is bit-exact dry",
+        "Six built-in factory programs (INIT, WARM TAPE, LIQUID SMEAR, CRITICAL MELT, OVERLOAD SURGE, LO-FI RADIO)",
+        "Refreshed official kyrolll flower mark, hardened DSP stability and exact idle silence",
         "Ships the real kyrolll MELTDOWN plug-in for macOS universal (Apple Silicon + Intel) as Audio Unit and VST3",
         "Unlocks automatically on 2026-12-25 at 00:00 (Asia/Jerusalem) — artwork and install action appear at zero"
       ],

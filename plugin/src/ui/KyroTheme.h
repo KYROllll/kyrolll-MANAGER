@@ -31,23 +31,6 @@ inline juce::Font display (float height, bool bold = false)
                                           bold ? juce::Font::bold : juce::Font::plain));
 }
 
-/**
-    The wordmark face. The identity is a heavy geometric grotesque, so the
-    system's Avenir Next Heavy is the closest available match to the kyrolll
-    logotype; if the machine lacks it, a bold sans keeps the mark solid.
-*/
-inline juce::Font wordmark (float height)
-{
-    static const bool hasHeavy = juce::Font::findAllTypefaceStyles ("Avenir Next")
-                                     .contains ("Heavy", true);
-
-    if (hasHeavy)
-        return juce::Font (juce::FontOptions ("Avenir Next", "Heavy", height));
-
-    return juce::Font (juce::FontOptions (juce::Font::getDefaultSansSerifFontName(),
-                                          height, juce::Font::bold));
-}
-
 inline juce::Font label (float height)
 {
     return juce::Font (juce::FontOptions ("Helvetica Neue", height, juce::Font::plain));

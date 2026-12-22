@@ -9,8 +9,9 @@ namespace kyro
 {
 /**
     The kyrolll flower, printed clean in white on the black panel: no badge, no
-    disc and no weathering. The embedded mark is tinted to pure white once, and
-    a hairline frame with registration ticks gives it a technical mount.
+    disc and no weathering. The embedded mark is flattened to pure white at its
+    native resolution once, and a hairline frame with registration ticks gives
+    it a technical mount.
 */
 class FlowerEmblem final : public juce::Component
 {

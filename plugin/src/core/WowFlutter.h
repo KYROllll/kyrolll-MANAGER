@@ -75,13 +75,28 @@ public:
         ring[size_t (writePosition)] = input;
 
         amountCurrent += (amount - amountCurrent) * amountCoefficient;
+        if (std::fabs (amount - amountCurrent) <= 1.0e-4f)
+            amountCurrent = amount;
+        amountCurrent = flushDenormal (amountCurrent);
+
+        // Both the base and the drift scale with the macro: at 0 the read head
+        // is exactly where the sample was just written. Return the input
+        // sample directly there, so a return to 0 % is bit-exact again.
+        if (amountCurrent == 0.0f)
+        {
+            writePosition = (writePosition + 1) & mask;
+
+            advance (wowPhase, wowIncrement);
+            advance (flutterPhase, flutterIncrement);
+            advance (driftPhase, driftIncrement);
+
+            return input;
+        }
 
         const auto warp = 0.70f * std::sin (wowPhase)
                         + 0.18f * std::sin (driftPhase)
                         + 0.12f * std::sin (flutterPhase);
 
-        // Both the base and the drift scale with the macro: at 0 the read head
-        // is exactly where the sample was just written.
         auto delay = (baseDelaySamples + maxDepthSamples * warp) * amountCurrent;
 
         if (delay < 0.0f)
@@ -105,10 +120,10 @@ public:
         const auto t2 = t * t;
         const auto t3 = t2 * t;
 
-        const auto output = 0.5f * ((2.0f * p1)
-                                    + (-p0 + p2) * t
-                                    + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t2
-                                    + (-p0 + 3.0f * p1 - 3.0f * p2 + p3) * t3);
+        const auto output = flushDenormal (0.5f * ((2.0f * p1)
+                                                   + (-p0 + p2) * t
+                                                   + (2.0f * p0 - 5.0f * p1 + 4.0f * p2 - p3) * t2
+                                                   + (-p0 + 3.0f * p1 - 3.0f * p2 + p3) * t3));
 
         writePosition = (writePosition + 1) & mask;
 
