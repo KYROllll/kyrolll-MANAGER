@@ -1,8 +1,8 @@
 {
   "name": "kyrolll",
   "productName": "kyrolll MANAGER",
-  "version": "1.0.26",
-  "updateNumber": 26,
+  "version": "1.0.27",
+  "updateNumber": 27,
   "description": "kyrolll MANAGER — installer, updater and plugin manager for kyrolll audio plugins.",
   "private": true,
   "license": "UNLICENSED",
