@@ -543,7 +543,7 @@ check('macOS VST3 path intact', /Library[\\/]Audio[\\/]Plug-Ins[\\/]VST3$/.test(
 
 console.log('catalog schema');
 const catalog = require('../src/main/catalog');
-const { compareVersions } = require('../src/main/plugins');
+const { compareVersions, buildPluginViews } = require('../src/main/plugins');
 const raw = JSON.parse(fs.readFileSync(path.join(ROOT, 'resources', 'catalog.fallback.json'), 'utf8'));
 const normalized = catalog.normalizeCatalog(raw);
 const repositoryCatalogPath = path.join(ROOT, 'catalog.json');
@@ -719,6 +719,21 @@ console.log('kyrolll MELTDOWN release');
 const meltdownRaw = raw.plugins.find((entry) => entry.id === 'kyrolll-meltdown');
 const meltdownRepo = repositoryRaw?.plugins?.find((entry) => entry.id === 'kyrolll-meltdown');
 check('MELTDOWN is present in both catalogs', Boolean(meltdownRaw && meltdownRepo));
+const meltdownVersion = '1.1.0';
+check(
+  `MELTDOWN version ${meltdownVersion} is published in both catalogs`,
+  meltdownRaw?.version === meltdownVersion && meltdownRepo?.version === meltdownVersion,
+  `${meltdownRaw?.version} / ${meltdownRepo?.version}`
+);
+check(
+  'MELTDOWN downloads target the 1.1.0 package',
+  [meltdownRaw?.downloads?.mac, meltdownRepo?.downloads?.mac].every(
+    (download) =>
+      download &&
+      path.basename(download.url || '') === `kyrolll-meltdown-${meltdownVersion}-mac.zip` &&
+      path.basename(download.fallbackUrl || '') === `kyrolll-meltdown-${meltdownVersion}-mac.zip`
+  )
+);
 check(
   'MELTDOWN stays locked until 2026-12-25T00:00:00',
   meltdownRaw?.locked === true &&
@@ -766,6 +781,30 @@ check(
     fs.statSync(meltdownArchive).size === meltdownDownload.size &&
     crypto.createHash('sha256').update(fs.readFileSync(meltdownArchive)).digest('hex') ===
       meltdownDownload.sha256
+);
+const meltdownUpdate = buildPluginViews({
+  catalog: repositoryNormalized,
+  state: { plugins: {} },
+  bundles: [
+    {
+      format: 'AU',
+      path: path.join(ROOT, 'kyrolll MELTDOWN.component'),
+      name: 'kyrolll MELTDOWN.component',
+      displayName: 'kyrolll MELTDOWN',
+      identifier: 'com.kyrolll.meltdown',
+      version: '1.0.0',
+    },
+  ],
+  platform: 'darwin',
+}).views.find((view) => view.id === 'kyrolll-meltdown');
+check(
+  'MELTDOWN 1.0.0 is detected as an update to 1.1.0',
+  meltdownUpdate?.status === 'update-available' &&
+    meltdownUpdate?.installedVersion === '1.0.0' &&
+    meltdownUpdate?.updateTo === meltdownVersion &&
+    meltdownUpdate?.platformDownload?.fallbackUrl ===
+      `app://plugins/kyrolll-meltdown-${meltdownVersion}-mac.zip`,
+  `${meltdownUpdate?.status} ${meltdownUpdate?.installedVersion} → ${meltdownUpdate?.updateTo}`
 );
 
 if (failures.length) {

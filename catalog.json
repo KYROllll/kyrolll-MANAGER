@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2026-12-22T13:19:48Z",
+  "updatedAt": "2026-12-31T16:14:34Z",
   "channel": "stable",
   "app": {
     "name": "kyrolll MANAGER",
@@ -73,7 +73,7 @@
       "id": "kyrolll-meltdown",
       "name": "kyrolll MELTDOWN",
       "sku": "MT-201",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "tagline": "Thermal circuit melter.",
       "description": "Feed audio into a heat-driven circuit and watch core temp climb: pitch droops under sag, transients melt into a liquid smear, the clock corrodes and a resonant char stage colours the sound.",
       "identifier": "store.kyrolll.meltdown",
@@ -88,10 +88,10 @@
       "timezone": "Asia/Jerusalem",
       "downloads": {
         "mac": {
-          "url": "https://raw.githubusercontent.com/KYROllll/kyrolll-MANAGER/main/resources/plugins/kyrolll-meltdown-1.0.0-mac.zip",
-          "fallbackUrl": "app://plugins/kyrolll-meltdown-1.0.0-mac.zip",
-          "sha256": "23a46cb074432a9da753d83759d80ed2fdbaefe08e9345d9dde2dd7844071af4",
-          "size": 16024913
+          "url": "https://raw.githubusercontent.com/KYROllll/kyrolll-MANAGER/main/resources/plugins/kyrolll-meltdown-1.1.0-mac.zip",
+          "fallbackUrl": "app://plugins/kyrolll-meltdown-1.1.0-mac.zip",
+          "sha256": "1cb330ee9c2187d7af9aac951d4ab61611598428dedf979951463f7760bda654",
+          "size": 16029076
         }
       },
       "releaseNotes": [
@@ -100,6 +100,7 @@
         "Plug-in state survives save and reload; 0% MIX is bit-exact dry",
         "Six built-in factory programs (INIT, WARM TAPE, LIQUID SMEAR, CRITICAL MELT, OVERLOAD SURGE, LO-FI RADIO)",
         "Refreshed official kyrolll flower mark, hardened DSP stability and exact idle silence",
+        "1.1.0: gentler defaults, ADAA anti-aliased saturation, tone shaping, DC blocking and click-free MODE/MIX smoothing",
         "Ships the real kyrolll MELTDOWN plug-in for macOS universal (Apple Silicon + Intel) as Audio Unit and VST3",
         "Unlocks automatically on 2026-12-25 at 00:00 (Asia/Jerusalem) — artwork and install action appear at zero"
       ],
