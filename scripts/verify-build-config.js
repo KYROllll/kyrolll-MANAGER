@@ -660,6 +660,17 @@ check(
     !isInstallerUrl('https://github.com/KYROllll/kyrolll-MANAGER/releases/latest')
 );
 check('kyrolll SOUL is in repository catalog', plugin?.id === 'kyrolll-soul');
+const soulImage = plugin?.image || '';
+const soulImagePath = path.resolve(ROOT, 'src', 'renderer', soulImage);
+const soulImagePng = fs.existsSync(soulImagePath) ? readPng(soulImagePath) : null;
+check(
+  'SOUL uses the latest bundled TOOLS PNG artwork',
+  /kyrolll-soul-plugin\.png$/.test(soulImage) &&
+    Boolean(soulImagePng) &&
+    soulImagePng.width === 946 &&
+    soulImagePng.height === 1136,
+  soulImagePng ? `${soulImagePath} (${soulImagePng.width}x${soulImagePng.height})` : soulImagePath
+);
 const repositoryWin = plugin?.downloads.win;
 check(
   'SOUL Windows download, when present, is a compiled package',
