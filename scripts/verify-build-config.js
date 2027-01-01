@@ -623,7 +623,13 @@ check(
 );
 
 console.log('repository catalog');
-const releaseRoot = 'https://github.com/KYROllll/kyrolll-MANAGER/releases/latest/download/';
+// The repository moved from KYROllll to kyrolll00; release metadata written by
+// the workflow uses the canonical owner while existing catalogs keep the legacy
+// URL, and GitHub redirects both. Accept either so a release can't fail here.
+const releaseRoots = [
+  'https://github.com/kyrolll00/kyrolll-MANAGER/releases/latest/download/',
+  'https://github.com/KYROllll/kyrolll-MANAGER/releases/latest/download/',
+];
 const plugin = repositoryNormalized?.plugins?.[0];
 check('catalog.json exists at repo root', Boolean(repositoryNormalized));
 const appDownloads = repositoryNormalized?.app?.downloads || {};
@@ -633,7 +639,7 @@ check('catalog app has Windows download', Boolean(appDownloads.win?.url));
 check('catalog app has exactly three downloads', Object.keys(appDownloads).length === 3, Object.keys(appDownloads).join(','));
 check(
   'app downloads target repository release assets',
-  Object.values(appDownloads).every((download) => download.url.startsWith(releaseRoot))
+  Object.values(appDownloads).every((download) => releaseRoots.some((root) => download.url.startsWith(root)))
 );
 check(
   'app downloads are installer files, not ZIPs',
