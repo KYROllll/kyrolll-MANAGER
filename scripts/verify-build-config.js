@@ -365,7 +365,22 @@ check(
 );
 check(
   'app update modal animates the kyrolll flower mark',
-  /\.app-update-flower\s*\{[^}]*animation:\s*flowerSpin/.test(rendererStyles)
+  /--flower-spin:\s*flowerSpin 18s linear infinite;/.test(rendererStyles) &&
+    /\.hero-flower\s*\{[^}]*animation:\s*var\(--flower-spin\)/.test(rendererStyles) &&
+    /\.app-update-flower\s*\{[^}]*animation:\s*var\(--flower-spin\)/.test(rendererStyles) &&
+    !/\.app-update-flower\s*\{[^}]*animation-duration/.test(rendererStyles)
+);
+check(
+  'app update modal pauses the hero flower and restores it on close',
+  /body\.app-update-open\s+\.hero-flower\s*\{[^}]*animation-play-state:\s*paused/.test(rendererStyles) &&
+    /classList\.toggle\('app-update-open',\s*appUpdateOpen\)/.test(rendererApp)
+);
+check(
+  'progress shimmer glides across the track with a fading loop',
+  /\.progress-track::after\s*\{[\s\S]*?translateX\(-120%\)[\s\S]*?opacity:\s*0;/.test(rendererStyles) &&
+    /\.sheet\.running\s+\.progress-track::after\s*\{[^}]*animation:\s*progressShimmer/.test(rendererStyles) &&
+    /@keyframes\s+progressShimmer\s*\{[\s\S]*?0%[\s\S]*?opacity:\s*0;[\s\S]*?100%[\s\S]*?opacity:\s*0;/.test(rendererStyles) &&
+    !/\.progress-fill::after/.test(rendererStyles)
 );
 check(
   'app update modal keeps five checklist steps and byte readout',

@@ -16,6 +16,8 @@
   --mono: "JetBrains Mono", "SF Mono", "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   --display: var(--mono);
   --sans: var(--mono);
+  /* One shared spin for every kyrolll flower mark (hero + update modal). */
+  --flower-spin: flowerSpin 18s linear infinite;
 }
 
 * {
@@ -409,9 +411,16 @@ h1, h2, h3, h4, h5, h6, p, label, .badge {
 .hero-flower {
   width: min(100%, 190px);
   height: auto;
-  animation: flowerSpin 18s linear infinite;
+  animation: var(--flower-spin);
   filter: drop-shadow(0 0 24px rgba(255, 255, 255, 0.18));
   background: transparent;
+}
+
+/* While the app-update modal owns the screen, freeze the hero flower in place
+   so only the modal's top-right flower spins. Pausing keeps the exact angle,
+   so clearing the class resumes the same rotation smoothly with no jump. */
+body.app-update-open .hero-flower {
+  animation-play-state: paused;
 }
 
 /* ---------- catalog toolbar ---------- */
@@ -761,11 +770,7 @@ main #app-update {
 }
 
 .app-update-flower {
-  animation: flowerSpin 5.5s linear infinite;
-}
-
-.app-update-sheet.running .app-update-flower {
-  animation-duration: 2.4s;
+  animation: var(--flower-spin);
 }
 
 .app-update-sheet .sheet-head h2 {
@@ -1532,21 +1537,41 @@ main #app-update {
   position: relative;
 }
 
-.progress-fill::after {
+/* A soft highlight glides across the whole progress track while a download is
+   active. It fades in from the start, sweeps to the end and fades out before
+   looping, so the loop never pops. */
+.progress-track::after {
   content: "";
   position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
-  transform: translateX(-100%);
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0), rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+  opacity: 0;
+  transform: translateX(-120%);
+  pointer-events: none;
 }
 
-.sheet.running .progress-fill::after {
-  animation: sheen 1.6s ease-in-out infinite;
+.sheet.running .progress-track::after {
+  animation: progressShimmer 2s linear infinite;
 }
 
-@keyframes sheen {
-  to {
-    transform: translateX(100%);
+@keyframes progressShimmer {
+  0% {
+    transform: translateX(-120%);
+    opacity: 0;
+  }
+  10% {
+    opacity: 0.9;
+  }
+  75% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(300%);
+    opacity: 0;
   }
 }
 

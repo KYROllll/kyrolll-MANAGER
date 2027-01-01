@@ -4,8 +4,8 @@
   "channel": "stable",
   "app": {
     "name": "kyrolll MANAGER",
-    "latestVersion": "1.0.31",
-    "updateNumber": 31,
+    "latestVersion": "1.0.32",
+    "updateNumber": 32,
     "releasedAt": "2026-12-01",
     "releaseNotes": [
       "App updates carry an explicit update number compared against the installed build",

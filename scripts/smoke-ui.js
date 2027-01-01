@@ -167,6 +167,40 @@ app.on('browser-window-created', (_event, win) => {
             appUpdateModal: Boolean(document.querySelector('#app-update.overlay .app-update-sheet[role="dialog"]')),
             appUpdateSteps: [...document.querySelectorAll('#app-update-steps .step-label')].map((step) => step.textContent.trim()),
             appUpdateFlowerAnimation: getComputedStyle(document.querySelector('#app-update .app-update-flower')).animationName,
+            appUpdateOpen: document.body.classList.contains('app-update-open'),
+            heroFlower: (() => {
+              const style = getComputedStyle(document.querySelector('.hero-flower'));
+              return {
+                name: style.animationName,
+                duration: style.animationDuration,
+                timing: style.animationTimingFunction,
+                playState: style.animationPlayState,
+              };
+            })(),
+            modalFlower: (() => {
+              const style = getComputedStyle(document.querySelector('#app-update .app-update-flower'));
+              return {
+                name: style.animationName,
+                duration: style.animationDuration,
+                timing: style.animationTimingFunction,
+                playState: style.animationPlayState,
+              };
+            })(),
+            progressShimmer: (() => {
+              const sheet = document.querySelector('#app-update .app-update-sheet');
+              const track = sheet.querySelector('.progress-track');
+              const idle = getComputedStyle(track, '::after').animationName;
+              sheet.classList.add('running');
+              const running = getComputedStyle(track, '::after');
+              const result = {
+                idle,
+                running: running.animationName,
+                duration: running.animationDuration,
+                timing: running.animationTimingFunction,
+              };
+              sheet.classList.remove('running');
+              return result;
+            })(),
             appUpdateSecondary: text('#app-update-secondary'),
             appUpdatePercent: text('#app-update-progress-percent'),
             downloadAction: document.querySelector('#app-update-download')?.textContent?.trim() || '',
@@ -238,6 +272,22 @@ app.on('browser-window-created', (_event, win) => {
         `Unexpected app update checklist: ${JSON.stringify(state.appUpdateSteps)}`
       );
       assert(state.appUpdateFlowerAnimation.includes('flowerSpin'), `Flower mark should spin: ${state.appUpdateFlowerAnimation}`);
+      assert(state.appUpdateOpen, 'Open app update modal should mark the body as app-update-open');
+      assert(state.heroFlower.name.includes('flowerSpin'), `Hero flower should spin: ${state.heroFlower.name}`);
+      assert(
+        state.heroFlower.duration === state.modalFlower.duration &&
+          state.heroFlower.timing === state.modalFlower.timing &&
+          state.heroFlower.duration === '18s' &&
+          state.heroFlower.timing === 'linear',
+        `Modal flower should match the hero flower spin: ${JSON.stringify({ hero: state.heroFlower, modal: state.modalFlower })}`
+      );
+      assert(state.heroFlower.playState === 'paused', `Hero flower should pause while modal is open: ${state.heroFlower.playState}`);
+      assert(state.modalFlower.playState === 'running', `Modal flower should keep spinning: ${state.modalFlower.playState}`);
+      assert(state.progressShimmer.idle === 'none', `Progress shimmer should wait until downloading: ${state.progressShimmer.idle}`);
+      assert(
+        state.progressShimmer.running.includes('progressShimmer') && state.progressShimmer.timing === 'linear',
+        `Progress shimmer should loop smoothly while running: ${JSON.stringify(state.progressShimmer)}`
+      );
       assert(state.appUpdateSecondary === 'Later', `Expected Later action, got ${state.appUpdateSecondary}`);
       assert(state.appUpdatePercent === '0%', `Expected 0% initial progress, got ${state.appUpdatePercent}`);
       assert(state.downloadAction === 'Download Update (DMG)', 'App update download action missing');
@@ -248,10 +298,14 @@ app.on('browser-window-created', (_event, win) => {
         return {
           hidden: document.querySelector('#app-update').hidden,
           overflow: document.body.style.overflow,
+          appUpdateOpen: document.body.classList.contains('app-update-open'),
+          heroPlayState: getComputedStyle(document.querySelector('.hero-flower')).animationPlayState,
         };
       })()`);
       assert(dismissedAppUpdate.hidden, 'Later should dismiss the app update modal');
       assert(dismissedAppUpdate.overflow === '', `Body scroll should restore after dismissing: ${dismissedAppUpdate.overflow}`);
+      assert(!dismissedAppUpdate.appUpdateOpen, 'Dismissing the modal should clear the app-update-open body state');
+      assert(dismissedAppUpdate.heroPlayState === 'running', `Hero flower should resume after dismissing: ${dismissedAppUpdate.heroPlayState}`);
 
       // The menu's Check for Updates action must reopen the same modal even
       // after Later dismissed this release.
@@ -265,6 +319,8 @@ app.on('browser-window-created', (_event, win) => {
             dialog: Boolean(document.querySelector('#app-update.overlay .app-update-sheet[role="dialog"]')),
             inline: Boolean(document.querySelector('main .app-update, main #app-update')),
             action: text('#app-update-download'),
+            appUpdateOpen: document.body.classList.contains('app-update-open'),
+            heroPlayState: getComputedStyle(document.querySelector('.hero-flower')).animationPlayState,
           };
         })()`);
         if (menuOpen.visible && menuOpen.dialog) break;
@@ -273,6 +329,8 @@ app.on('browser-window-created', (_event, win) => {
       console.log('menu reopen state', JSON.stringify(menuOpen));
       assert(menuOpen.visible && menuOpen.dialog, 'Check for Updates should reopen the app update modal');
       assert(!menuOpen.inline, 'Reopened app update must not use an inline banner');
+      assert(menuOpen.appUpdateOpen, 'Menu reopen should restore the app-update-open body state');
+      assert(menuOpen.heroPlayState === 'paused', `Hero flower should pause again after menu reopen: ${menuOpen.heroPlayState}`);
       assert(menuOpen.action === 'Download Update (DMG)', `Menu reopen action wrong: ${menuOpen.action}`);
 
       await win.webContents.executeJavaScript(`(async () => {

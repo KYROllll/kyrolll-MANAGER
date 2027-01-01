@@ -266,7 +266,10 @@ SHA-256 checksum`, `Installing`, `Finished`), and **Later** / **Cancel**
 action. Clicking **Download Update (DMG)** streams the installer inside the app,
 verifies its size/checksum, then the primary button becomes **Install Update**
 (opens the downloaded installer) and a **Show Installer** action reveals it in
-Finder.
+Finder. Its top-right flower shares the hero flower's 18s linear spin, the hero
+flower freezes while the modal is open and resumes from the same angle on
+close, and the progress highlight sweeps the full track in a soft fading loop
+while a download is active.
 
 The modal is the only app-update surface. Launch and background checks open it
 automatically, the menu's **Check for Updates…** action sends the same

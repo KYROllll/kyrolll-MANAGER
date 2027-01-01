@@ -470,12 +470,16 @@ function renderUnlockModal() {
 }
 
 function syncBodyScrollLock() {
+  const appUpdateOpen = Boolean($('#app-update') && !$('#app-update').hidden);
   const locked = Boolean(
     ($('#overlay') && !$('#overlay').hidden) ||
       ($('#unlock-modal') && !$('#unlock-modal').hidden) ||
-      ($('#app-update') && !$('#app-update').hidden)
+      appUpdateOpen
   );
   document.body.style.overflow = locked ? 'hidden' : '';
+  document.body.classList.toggle('app-update-open', appUpdateOpen);
+  // Keep background motion calm while the update modal is up.
+  if (appUpdateOpen) resetTilt();
 }
 
 function openUnlockModal(pluginId) {
