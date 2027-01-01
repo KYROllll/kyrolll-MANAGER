@@ -191,20 +191,9 @@ h1, h2, h3, h4, h5, h6, p, label, .badge {
 }
 
 .brand-wordmark-img--footer {
-  display: inline-block;
+  display: block;
   width: auto;
-  height: 1.05em;
-  vertical-align: -0.13em;
-  margin-right: 0.25em;
-  opacity: 0.82;
-}
-
-/* Full kyrolll MANAGER lockup used in the footer in place of the bare wordmark. */
-.brand-logo-img--footer {
-  display: inline-block;
-  width: 96px;
-  height: auto;
-  vertical-align: middle;
+  height: 15px;
   opacity: 0.9;
 }
 
@@ -1414,6 +1403,25 @@ h1, h2, h3, h4, h5, h6, p, label, .badge {
   font-size: 8.5px;
   letter-spacing: 0.18em;
   color: #8f8f8f;
+}
+
+#app-version {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.footer-brand {
+  display: inline-flex;
+  align-items: center;
+}
+
+.footer-flower {
+  display: block;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
+  object-fit: contain;
 }
 
 .footer-sep {

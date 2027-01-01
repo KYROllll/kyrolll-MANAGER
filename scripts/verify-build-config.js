@@ -150,10 +150,10 @@ const dmgWindow = build.dmg?.window || {};
 const appSlot = dmgContents.find((item) => item.type === 'file' && !item.path) || {};
 const applicationsSlot = dmgContents.find((item) => item.type === 'link') || {};
 const commandSheetSlot = dmgContents.find((item) => item.type === 'file' && item.path) || {};
-// 660x520 keeps brand, icon row, command sheet, caption, pointer and the
+// 660x580 keeps brand, icon row, command sheet, caption, pointer and the
 // version footer inside one unscrolled Finder window, with 96 pt icons and
 // enough top/bottom slack that the Finder title bar can never clip the copy.
-check('DMG window is 660x520', dmgWindow.width === 660 && dmgWindow.height === 520);
+check('DMG window is 660x580', dmgWindow.width === 660 && dmgWindow.height === 580);
 // The DMG window must not have a resize affordance drifting away from the
 // artwork. electron-builder accepts only fixed bounds here (`x`, `y`, `width`,
 // `height`); a `resizable` key is rejected by build-config validation and the
@@ -176,8 +176,8 @@ const retinaPath = backgroundPath ? backgroundPath.replace(/\.png$/i, '@2x.png')
 const background = backgroundPath && fs.existsSync(backgroundPath) ? readPng(backgroundPath) : null;
 const retina = retinaPath && fs.existsSync(retinaPath) ? readPng(retinaPath) : null;
 
-check('DMG background is 660x520', Boolean(background) && background.width === 660 && background.height === 520, background && `${background.width}x${background.height}`);
-check('DMG Retina background exists at 1320x1040', Boolean(retina) && retina.width === 1320 && retina.height === 1040, retina && `${retina.width}x${retina.height}`);
+check('DMG background is 660x580', Boolean(background) && background.width === 660 && background.height === 580, background && `${background.width}x${background.height}`);
+check('DMG Retina background exists at 1320x1160', Boolean(retina) && retina.width === 1320 && retina.height === 1160, retina && `${retina.width}x${retina.height}`);
 // electron-builder sizes the DMG window from the background image, so plate and
 // window have to be the same rectangle: a mismatch is clipped art or a white
 // band in the mounted window.
@@ -265,12 +265,12 @@ if (background) {
   );
   check('DMG release line is drawn at the bottom', countPixels(200, 460, 450, 468, 90) > 40, `${countPixels(200, 460, 450, 468, 90)} lit pixel(s)`);
   check('DMG release line is pure white on black', countPixels(200, 460, 450, 468, 750) > 20, `${countPixels(200, 460, 450, 468, 750)} lit pixel(s)`);
-  // The footer keeps a 52 pt margin below it, wider than a Finder title bar,
-  // so the last line is never clipped at the bottom edge.
+  // The footer keeps a 112 pt margin below it, far wider than a Finder title
+  // bar, so the last line is never clipped at the bottom edge.
   check(
     'DMG plate ends with generous clearance below the release line',
-    countPixels(0, 659, 469, 519, 8) === 0,
-    `${countPixels(0, 659, 469, 519, 8)} lit pixel(s)`
+    countPixels(0, 659, 469, 579, 8) === 0,
+    `${countPixels(0, 659, 469, 579, 8)} lit pixel(s)`
   );
 }
 
@@ -303,10 +303,10 @@ check(
   !/(html, body|\.plate)\s*\{[^}]*background(-color)?:\s*(#fff\b|#ffffff\b|white\b)/i.test(dmgArtwork)
 );
 // The window bounds come from the plate, so the artwork has to declare the
-// locked 660x520 canvas that build.dmg.window repeats in package.json.
+// locked 660x580 canvas that build.dmg.window repeats in package.json.
 check(
-  'DMG artwork renders the locked 660x520 canvas',
-  /const WIDTH = 660;/.test(dmgArtwork) && /const HEIGHT = 520;/.test(dmgArtwork)
+  'DMG artwork renders the locked 660x580 canvas',
+  /const WIDTH = 660;/.test(dmgArtwork) && /const HEIGHT = 580;/.test(dmgArtwork)
 );
 check('DMG artwork draws no divider rule', !/\.rule\b/.test(dmgArtwork));
 check('DMG artwork names the command sheet', dmgArtwork.includes('Terminal Fix & Launch.txt'));

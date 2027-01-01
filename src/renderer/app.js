@@ -1488,7 +1488,8 @@ function renderDetail(pluginId) {
 
 function renderFooter() {
   if (!snapshot) return;
-  $('#app-version').innerHTML = `<img class="brand-logo-img--footer" src="../assets/kyrolll-manager-logo.png" alt="kyrolll MANAGER" />${snapshot.appVersion ? ` <span class="footer-version">${escapeHtml(snapshot.appVersion)}</span>` : ''}`;
+  const brand = `<span class="footer-brand"><img class="footer-flower" src="../assets/kyrolll-flower.png" alt="" aria-hidden="true" /><img class="brand-wordmark-img--footer" src="../assets/kyrolll-wordmark.svg" alt="kyrolll" /></span>`;
+  $('#app-version').innerHTML = `${brand}${snapshot.appVersion ? ` <span class="footer-version">${escapeHtml(snapshot.appVersion)}</span>` : ''}`;
   $('#platform-label').textContent = `Built for ${platformLabel()}`;
 }
 

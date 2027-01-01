@@ -174,6 +174,28 @@ app.on('browser-window-created', (_event, win) => {
             updateStatus: text('.status.update'),
             platform: document.body.dataset.platform || '',
             footer: text('#platform-label'),
+            footerVersion: text('#app-version .footer-version'),
+            footerFlower: (() => {
+              const img = document.querySelector('#app-version .footer-flower');
+              if (!img) return null;
+              const rect = img.getBoundingClientRect();
+              return {
+                src: img.getAttribute('src') || '',
+                width: Math.round(rect.width),
+                height: Math.round(rect.height),
+                loaded: img.complete && img.naturalWidth > 0,
+              };
+            })(),
+            footerWordmark: (() => {
+              const img = document.querySelector('#app-version .brand-wordmark-img--footer');
+              if (!img) return null;
+              return {
+                src: img.getAttribute('src') || '',
+                alt: img.getAttribute('alt') || '',
+                loaded: img.complete && img.naturalWidth > 0,
+              };
+            })(),
+            footerLegacyLockup: Boolean(document.querySelector('#app-version .brand-logo-img--footer')),
             titlebarBrand: Boolean(document.querySelector('.brand-wordmark-img--header')),
             cardIndexBadges: document.querySelectorAll('.plugin-card .card-index').length,
             viewTabs: [...document.querySelectorAll('.view-tab')].map((tab) => ({
@@ -243,6 +265,17 @@ app.on('browser-window-created', (_event, win) => {
       assert(state.updateStatus === 'UPDATE AVAILABLE', `Unexpected plugin status: ${state.updateStatus}`);
       assert(state.platform === 'mac', `Unexpected platform: ${state.platform}`);
       assert(/^Built for Apple Silicon Mac \(M-series\)$/.test(state.footer), `Unexpected footer: ${state.footer}`);
+      assert(/^\d+\.\d+\.\d+$/.test(state.footerVersion), `Footer version missing: ${state.footerVersion}`);
+      assert(state.footerFlower, 'Footer should render the kyrolll flower mark');
+      assert(state.footerFlower.src.includes('kyrolll-flower.png'), `Unexpected footer flower: ${state.footerFlower.src}`);
+      assert(state.footerFlower.width >= 24 && state.footerFlower.width === state.footerFlower.height, `Footer flower should be a clear square mark, got ${state.footerFlower.width}x${state.footerFlower.height}`);
+      assert(state.footerFlower.loaded, 'Footer flower mark failed to load');
+      assert(
+        state.footerWordmark && state.footerWordmark.src.includes('kyrolll-wordmark.svg') && state.footerWordmark.alt === 'kyrolll',
+        `Footer wordmark should use the lowercase kyrolll mark: ${JSON.stringify(state.footerWordmark)}`
+      );
+      assert(state.footerWordmark.loaded, 'Footer wordmark failed to load');
+      assert(!state.footerLegacyLockup, 'Footer should not use the old tiny lockup icon');
       assert(state.titlebarBrand, 'kyrolll wordmark missing from the title bar');
       assert(state.cardIndexBadges === 0, `Plugin card must not show an index badge, found ${state.cardIndexBadges}`);
 
