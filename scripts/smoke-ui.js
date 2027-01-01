@@ -255,6 +255,64 @@ app.on('browser-window-created', (_event, win) => {
       })()`);
       assert(dismissedAppUpdate.hidden, 'Later should dismiss the app update modal');
       assert(dismissedAppUpdate.overflow === '', `Body scroll should restore after dismissing: ${dismissedAppUpdate.overflow}`);
+
+      // The menu's Check for Updates action must reopen the same modal even
+      // after Later dismissed this release.
+      win.webContents.send('hub:open-app-update');
+      let menuOpen = null;
+      for (let attempt = 0; attempt < 50; attempt += 1) {
+        menuOpen = await win.webContents.executeJavaScript(`(() => {
+          const text = (sel) => document.querySelector(sel)?.textContent?.trim() || '';
+          return {
+            visible: !document.querySelector('#app-update').hidden,
+            dialog: Boolean(document.querySelector('#app-update.overlay .app-update-sheet[role="dialog"]')),
+            inline: Boolean(document.querySelector('main .app-update, main #app-update')),
+            action: text('#app-update-download'),
+          };
+        })()`);
+        if (menuOpen.visible && menuOpen.dialog) break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      console.log('menu reopen state', JSON.stringify(menuOpen));
+      assert(menuOpen.visible && menuOpen.dialog, 'Check for Updates should reopen the app update modal');
+      assert(!menuOpen.inline, 'Reopened app update must not use an inline banner');
+      assert(menuOpen.action === 'Download Update (DMG)', `Menu reopen action wrong: ${menuOpen.action}`);
+
+      await win.webContents.executeJavaScript(`(async () => {
+        document.querySelector('#app-update-secondary').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+      })()`);
+
+      // Auto-open/download triggers must also force the modal instead of
+      // starting a hidden or inline download.
+      win.webContents.send('hub:trigger-app-download');
+      let autoOpened = null;
+      for (let attempt = 0; attempt < 80; attempt += 1) {
+        autoOpened = await win.webContents.executeJavaScript(`(() => {
+          const text = (sel) => document.querySelector(sel)?.textContent?.trim() || '';
+          return {
+            visible: !document.querySelector('#app-update').hidden,
+            dialog: Boolean(document.querySelector('#app-update.overlay .app-update-sheet[role="dialog"]')),
+            inline: Boolean(document.querySelector('main .app-update, main #app-update')),
+            action: text('#app-update-download'),
+            progress: text('#app-update-progress'),
+            secondary: text('#app-update-secondary'),
+          };
+        })()`);
+        if (autoOpened.visible && autoOpened.dialog && autoOpened.action === 'Check Again') break;
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      console.log('auto-open state', JSON.stringify(autoOpened));
+      assert(autoOpened.visible && autoOpened.dialog, 'Auto-open download should show the app update modal');
+      assert(!autoOpened.inline, 'Auto-open download must not create an inline banner');
+      assert(autoOpened.secondary === 'Later', `Auto-open modal should keep Later available, got ${autoOpened.secondary}`);
+      assert(/published yet/i.test(autoOpened.progress), `Unexpected auto-open status: ${autoOpened.progress}`);
+
+      await win.webContents.executeJavaScript(`(async () => {
+        document.querySelector('#app-update-secondary').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+      })()`);
+
       assert(
         !state.heroStats.some((stat) => /UPDATE/i.test(stat)),
         `Update count must not be shown in the hero, got ${JSON.stringify(state.heroStats)}`

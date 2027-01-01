@@ -326,12 +326,50 @@ const rendererStyles = fs.existsSync(path.join(ROOT, 'src', 'renderer', 'styles.
   ? fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'styles.css'), 'utf8')
   : '';
 const headerLockup = (rendererStyles.match(/\.brand-suffix\s*\{[^}]*\}/) || [''])[0];
+const rendererIndex = fs.existsSync(path.join(ROOT, 'src', 'renderer', 'index.html'))
+  ? fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8')
+  : '';
+const rendererApp = fs.existsSync(path.join(ROOT, 'src', 'renderer', 'app.js'))
+  ? fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'app.js'), 'utf8')
+  : '';
 check(
   'app header draws the same kyrolll MANAGER lockup',
   /font-weight:\s*700/.test(headerLockup) &&
     /letter-spacing:\s*0\.34em/.test(headerLockup) &&
     /color:\s*var\(--muted\)/.test(headerLockup) &&
-    /brand-suffix">MANAGER</.test(fs.readFileSync(path.join(ROOT, 'src', 'renderer', 'index.html'), 'utf8'))
+    /brand-suffix">MANAGER</.test(rendererIndex)
+);
+check(
+  'app update renders only in the modal overlay',
+  /id="app-update"[^>]*class="overlay app-update-overlay"/.test(rendererIndex) &&
+    !/class="app-update"/.test(rendererIndex) &&
+    !/^\s*\.app-update\s*\{/m.test(rendererStyles)
+);
+check(
+  'app update modal matches the install sheet structure',
+  /class="sheet app-update-sheet"[^>]*role="dialog"/.test(rendererIndex) &&
+    /class="sheet-mark app-update-mark"/.test(rendererIndex) &&
+    /class="sheet-mark-img app-update-flower"/.test(rendererIndex) &&
+    /id="app-update-progress-fill"/.test(rendererIndex) &&
+    /id="app-update-steps"/.test(rendererIndex) &&
+    /id="app-update-secondary"[^>]*>Later</.test(rendererIndex) &&
+    /id="app-update-download"/.test(rendererIndex)
+);
+check(
+  'app update modal animates the kyrolll flower mark',
+  /\.app-update-flower\s*\{[^}]*animation:\s*flowerSpin/.test(rendererStyles)
+);
+check(
+  'app update modal keeps five checklist steps and byte readout',
+  /Preparing download[\s\S]*Downloading archive[\s\S]*Verifying SHA-256 checksum[\s\S]*Installing[\s\S]*Finished/.test(
+    rendererApp
+  ) && /formatByteCount\(appDownload\.received\)/.test(rendererApp)
+);
+check(
+  'explicit app update triggers force the modal open',
+  /renderAppUpdate\(\{\s*force:\s*true\s*\}\)/.test(rendererApp) &&
+    /dismissedAppUpdates\.delete\(releaseKey\)/.test(rendererApp) &&
+    /main \.app-update/.test(rendererApp)
 );
 // The command sheet holds the Terminal command, so the plate itself carries no
 // xattr line and no "paste the command" wording.

@@ -747,6 +747,13 @@ h1, h2, h3, h4, h5, h6, p, label, .badge {
 
 /* ---------- app update modal ---------- */
 
+/* App updates only render in the centered #app-update overlay modal. Hide any
+   legacy inline banner left in older/upgrading renderer markup before JS runs. */
+main .app-update,
+main #app-update {
+  display: none !important;
+}
+
 .app-update-overlay {
   z-index: 55;
 }

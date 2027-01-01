@@ -268,6 +268,13 @@ verifies its size/checksum, then the primary button becomes **Install Update**
 (opens the downloaded installer) and a **Show Installer** action reveals it in
 Finder.
 
+The modal is the only app-update surface. Launch and background checks open it
+automatically, the menu's **Check for Updates…** action sends the same
+open-modal event instead of using a separate native dialog, and the auto-open
+download trigger forces the modal back on screen even if **Later** was clicked
+earlier in the session. Any legacy inline `.app-update` markup from older builds
+is removed, so an app-update download can never render as a page banner.
+
 ### Publishing order
 
 Upload the installers to the GitHub release **before** the catalog advertises

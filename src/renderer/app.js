@@ -777,13 +777,18 @@ function appUpdateStepDetail(update, index) {
 
 /* Modal progress checklist for the in-app installer download. Every state
    stays inside the branded window: an app update never hands the user to a
-   browser, a blank tab or a raw GitHub page. */
+   browser, a blank tab, a raw GitHub page or an inline page banner. */
 function renderAppDownloadState(update) {
+  const overlay = $('#app-update');
   const sheet = $('#app-update .sheet');
   const button = $('#app-update-download');
   const reveal = $('#app-update-reveal');
   const progress = $('#app-update-progress');
   if (!button || !progress) return;
+  if (overlay && appDownload) {
+    overlay.hidden = false;
+    syncBodyScrollLock();
+  }
   const percentEl = $('#app-update-progress-percent');
   const fill = $('#app-update-progress-fill');
   const stepsEl = $('#app-update-steps');
@@ -934,10 +939,22 @@ function renderAppDownloadState(update) {
   setReveal(false);
 }
 
-function renderAppUpdate() {
+/* Older renderer builds painted app updates as an inline <section
+   class="app-update">. Keep the modal as the only surface by removing any
+   stale inline banner that might still be present during an in-place upgrade. */
+function removeLegacyInlineAppUpdate() {
+  for (const legacy of document.querySelectorAll('main .app-update')) legacy.remove();
+}
+
+function renderAppUpdate({ force = false } = {}) {
   const overlay = $('#app-update');
+  if (!overlay) return;
+  removeLegacyInlineAppUpdate();
   const update = snapshot?.appUpdate;
   const releaseKey = appReleaseKey(update);
+  // Explicit triggers (menu, auto-open, retry) reopen the modal even after
+  // Later dismissed this release earlier in the session.
+  if (force && releaseKey) dismissedAppUpdates.delete(releaseKey);
   if (!update || !update.updateAvailable || dismissedAppUpdates.has(releaseKey)) {
     overlay.hidden = true;
     syncBodyScrollLock();
@@ -1095,7 +1112,10 @@ async function cancelAppDownload() {
 
 async function openAppUpdate() {
   const update = snapshot?.appUpdate;
-  if (!update) return;
+  if (!update || !update.updateAvailable) return;
+  // Any download path must paint the centered modal first, even when it was
+  // dismissed with Later or triggered by the menu/auto-open event.
+  renderAppUpdate({ force: true });
 
   if (appDownload?.status === 'done' && appDownload.file) {
     const result = await api.installAppUpdate(appDownload.file);
@@ -1918,8 +1938,34 @@ api.onSnapshotUpdated((next) => {
   render();
 });
 
-api.onAppDownloadRequested(() => {
-  if (snapshot?.appUpdate?.updateAvailable) openAppUpdate();
+api.onAppUpdateOpen(async () => {
+  if (!snapshot?.appUpdate?.updateAvailable) {
+    try {
+      snapshot = await api.getSnapshot();
+    } catch {
+      // Keep the current snapshot when the release check is unavailable.
+    }
+  }
+  if (!snapshot?.appUpdate?.updateAvailable) {
+    showToast('kyrolll MANAGER is up to date.');
+    return;
+  }
+  renderAppUpdate({ force: true });
+});
+
+api.onAppDownloadRequested(async () => {
+  if (!snapshot?.appUpdate?.updateAvailable) {
+    try {
+      snapshot = await api.getSnapshot();
+    } catch {
+      // Fall through to the up-to-date message below.
+    }
+  }
+  if (!snapshot?.appUpdate?.updateAvailable) {
+    showToast('kyrolll MANAGER is up to date.');
+    return;
+  }
+  await openAppUpdate();
 });
 
 api.onAppDownloadProgress((payload) => {

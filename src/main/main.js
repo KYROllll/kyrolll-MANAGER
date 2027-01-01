@@ -647,45 +647,13 @@ function createWindow() {
 async function checkForUpdatesFromMenu() {
   const snapshot = await refreshAll();
   sendSnapshot(snapshot);
-  const update = snapshot.appUpdate;
-  if (!update || !update.updateAvailable) {
-    await dialog.showMessageBox(mainWindow, {
-      type: 'info',
-      buttons: ['OK'],
-      title: config.appName,
-      message: `${config.appName} is up to date.`,
-      detail: `You are running version ${app.getVersion()}${update?.currentUpdateNumber != null ? ` (update ${update.currentUpdateNumber})` : ''}.`,
-    });
-    return;
-  }
-  const release = `${config.appName} ${update.latestVersion}${update.updateNumber != null ? ` (update ${update.updateNumber})` : ''}`;
-  const { response } = await dialog.showMessageBox(mainWindow, {
-    type: 'info',
-    buttons: ['Later', 'Download Update'],
-    defaultId: 1,
-    cancelId: 0,
-    title: `${config.appName} update available`,
-    message: `${release} is available.`,
-    detail: `You are running ${update.currentVersion}${update.currentUpdateNumber != null ? ` (update ${update.currentUpdateNumber})` : ''}.`,
-  });
-  if (response !== 1) return;
-
-  if (update.downloadAvailable === false) {
-    await dialog.showMessageBox(mainWindow, {
-      type: 'info',
-      buttons: ['OK'],
-      title: `${config.appName} update`,
-      message: `${release} is still publishing.`,
-      detail:
-        'The installer is not on the release server yet. kyrolll MANAGER will offer the in-app download here as soon as it is available.',
-    });
-    return;
-  }
-
+  // The renderer owns the only app-update surface: always show/focus the
+  // window and let it open the centered modal (or an up-to-date toast),
+  // instead of painting a separate native dialog.
   if (mainWindow && !mainWindow.isDestroyed()) {
     mainWindow.show();
     mainWindow.focus();
-    mainWindow.webContents.send('hub:trigger-app-download');
+    mainWindow.webContents.send('hub:open-app-update');
   }
 }
 
