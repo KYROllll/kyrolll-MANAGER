@@ -186,15 +186,12 @@ app.on('browser-window-created', (_event, win) => {
                 loaded: img.complete && img.naturalWidth > 0,
               };
             })(),
-            footerWordmark: (() => {
-              const img = document.querySelector('#app-version .brand-wordmark-img--footer');
-              if (!img) return null;
-              return {
-                src: img.getAttribute('src') || '',
-                alt: img.getAttribute('alt') || '',
-                loaded: img.complete && img.naturalWidth > 0,
-              };
-            })(),
+            footerWordmark: Boolean(
+              document.querySelector(
+                '#app-version .brand-wordmark-img--footer, #app-version img[src*="kyrolll-wordmark"]'
+              )
+            ),
+            footerText: text('.footer'),
             footerLegacyLockup: Boolean(document.querySelector('#app-version .brand-logo-img--footer')),
             titlebarBrand: Boolean(document.querySelector('.brand-wordmark-img--header')),
             cardIndexBadges: document.querySelectorAll('.plugin-card .card-index').length,
@@ -328,12 +325,13 @@ app.on('browser-window-created', (_event, win) => {
       assert(state.footerFlower.src.includes('kyrolll-flower.png'), `Unexpected footer flower: ${state.footerFlower.src}`);
       assert(state.footerFlower.width >= 24 && state.footerFlower.width === state.footerFlower.height, `Footer flower should be a clear square mark, got ${state.footerFlower.width}x${state.footerFlower.height}`);
       assert(state.footerFlower.loaded, 'Footer flower mark failed to load');
-      assert(
-        state.footerWordmark && state.footerWordmark.src.includes('kyrolll-wordmark.svg') && state.footerWordmark.alt === 'kyrolll',
-        `Footer wordmark should use the lowercase kyrolll mark: ${JSON.stringify(state.footerWordmark)}`
-      );
-      assert(state.footerWordmark.loaded, 'Footer wordmark failed to load');
+      assert(!state.footerWordmark, 'Footer should show only the flower mark, not a kyrolll wordmark lockup');
       assert(!state.footerLegacyLockup, 'Footer should not use the old tiny lockup icon');
+      assert(!/kyrolll/i.test(state.footerText), `Footer should not include kyrolll text: ${state.footerText}`);
+      assert(
+        state.footerText.includes(state.footerVersion) && state.footerText.includes(state.footer),
+        `Footer should read version + platform label: ${state.footerText}`
+      );
       assert(state.titlebarBrand, 'kyrolll wordmark missing from the title bar');
       assert(state.cardIndexBadges === 0, `Plugin card must not show an index badge, found ${state.cardIndexBadges}`);
 

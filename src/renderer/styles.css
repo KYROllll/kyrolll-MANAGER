@@ -190,13 +190,6 @@ h1, h2, h3, h4, h5, h6, p, label, .badge {
   margin: 0 0.06em;
 }
 
-.brand-wordmark-img--footer {
-  display: block;
-  width: auto;
-  height: 15px;
-  opacity: 0.9;
-}
-
 .brand-wordmark-img--hero {
   width: clamp(180px, 24vw, 300px);
 }
@@ -1416,11 +1409,6 @@ main #app-update {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-}
-
-.footer-brand {
-  display: inline-flex;
-  align-items: center;
 }
 
 .footer-flower {

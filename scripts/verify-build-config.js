@@ -340,6 +340,14 @@ check(
     /brand-suffix">MANAGER</.test(rendererIndex)
 );
 check(
+  'footer shows only the kyrolll flower mark before version and platform',
+  /<img class="footer-flower" src="\.\.\/assets\/kyrolll-flower\.png" alt="" aria-hidden="true" \/>/.test(rendererApp) &&
+    !/brand-wordmark-img--footer/.test(rendererApp) &&
+    !/brand-wordmark-img--footer/.test(rendererStyles) &&
+    !/footer-brand/.test(rendererApp) &&
+    !/footer-brand/.test(rendererStyles)
+);
+check(
   'app update renders only in the modal overlay',
   /id="app-update"[^>]*class="overlay app-update-overlay"/.test(rendererIndex) &&
     !/class="app-update"/.test(rendererIndex) &&
