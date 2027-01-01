@@ -163,6 +163,12 @@ app.on('browser-window-created', (_event, win) => {
             appUpdateVisible: !document.querySelector('#app-update').hidden,
             appUpdateTitle: text('#app-update-title'),
             appUpdateVersions: text('#app-update-version-line'),
+            appUpdateInline: Boolean(document.querySelector('main #app-update')),
+            appUpdateModal: Boolean(document.querySelector('#app-update.overlay .app-update-sheet[role="dialog"]')),
+            appUpdateSteps: [...document.querySelectorAll('#app-update-steps .step-label')].map((step) => step.textContent.trim()),
+            appUpdateFlowerAnimation: getComputedStyle(document.querySelector('#app-update .app-update-flower')).animationName,
+            appUpdateSecondary: text('#app-update-secondary'),
+            appUpdatePercent: text('#app-update-progress-percent'),
             downloadAction: document.querySelector('#app-update-download')?.textContent?.trim() || '',
             heroStats: [...document.querySelectorAll('.stat')].map((stat) => stat.textContent.replace(/\\s+/g, ' ').trim()),
             updateStatus: text('.status.update'),
@@ -202,10 +208,31 @@ app.on('browser-window-created', (_event, win) => {
       assert(state.updateBadges >= 1, 'Expected an update badge');
       assert(state.delta.includes('1.3.0') && state.delta.includes('1.4.0'), `Unexpected delta: ${state.delta}`);
       assert(state.removeButtons >= 1, 'Expected a remove control for the installed plugin');
-      assert(state.appUpdateVisible, 'App update banner should be visible');
+      assert(state.appUpdateVisible, 'App update modal should be visible');
+      assert(state.appUpdateModal, 'App update should render as a dialog modal');
+      assert(!state.appUpdateInline, 'App update must not render as an inline banner');
       assert(state.appUpdateVersions.includes('999.0.0'), 'App update version line missing latest version');
       assert(state.appUpdateVersions.includes('UPDATE 3'), 'App update version line missing the update number');
+      assert(
+        state.appUpdateSteps.map((step) => step.toLowerCase()).join('|') ===
+          'preparing download|downloading archive|verifying sha-256 checksum|installing|finished',
+        `Unexpected app update checklist: ${JSON.stringify(state.appUpdateSteps)}`
+      );
+      assert(state.appUpdateFlowerAnimation.includes('flowerSpin'), `Flower mark should spin: ${state.appUpdateFlowerAnimation}`);
+      assert(state.appUpdateSecondary === 'Later', `Expected Later action, got ${state.appUpdateSecondary}`);
+      assert(state.appUpdatePercent === '0%', `Expected 0% initial progress, got ${state.appUpdatePercent}`);
       assert(state.downloadAction === 'Download Update (DMG)', 'App update download action missing');
+
+      const dismissedAppUpdate = await win.webContents.executeJavaScript(`(async () => {
+        document.querySelector('#app-update-secondary').click();
+        await new Promise((resolve) => setTimeout(resolve, 80));
+        return {
+          hidden: document.querySelector('#app-update').hidden,
+          overflow: document.body.style.overflow,
+        };
+      })()`);
+      assert(dismissedAppUpdate.hidden, 'Later should dismiss the app update modal');
+      assert(dismissedAppUpdate.overflow === '', `Body scroll should restore after dismissing: ${dismissedAppUpdate.overflow}`);
       assert(
         !state.heroStats.some((stat) => /UPDATE/i.test(stat)),
         `Update count must not be shown in the hero, got ${JSON.stringify(state.heroStats)}`

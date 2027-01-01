@@ -136,6 +136,12 @@ server.listen(0, '127.0.0.1', () => {
               revealHidden: document.querySelector('#app-update-reveal').hidden,
               progress: text('#app-update-progress'),
               progressHidden: document.querySelector('#app-update-progress').hidden,
+              percent: text('#app-update-progress-percent'),
+              secondary: text('#app-update-secondary'),
+              steps: [...document.querySelectorAll('#app-update-steps .step-label')].map((step) => step.textContent.trim()),
+              doneSteps: [...document.querySelectorAll('#app-update-steps .step.is-done .step-label')].map((step) => step.textContent.trim()),
+              activeStep: text('#app-update-steps .step.is-active .step-label'),
+              dialog: Boolean(document.querySelector('#app-update.overlay .app-update-sheet[role="dialog"]')),
             };
           })()`);
           if (state.button === 'Install Update') break;
@@ -147,6 +153,14 @@ server.listen(0, '127.0.0.1', () => {
         assert(!state.revealHidden && state.reveal === 'Show Installer', 'Expected a "Show Installer" action');
         assert(!state.progressHidden, 'Download progress line should be visible');
         assert(/INSTALLER READY/i.test(state.progress), `Unexpected progress line: ${state.progress}`);
+        assert(state.dialog, 'App update should render as a dialog modal');
+        assert(state.steps.length === 5, `Expected 5 checklist steps, got ${JSON.stringify(state.steps)}`);
+        assert(/verifying sha-256 checksum/i.test(state.steps[2]), `Missing SHA-256 checklist step: ${JSON.stringify(state.steps)}`);
+        assert(state.percent === '100%', `Expected 100% progress, got ${state.percent}`);
+        assert(/512 KB/.test(state.progress), `Expected byte readout in progress line: ${state.progress}`);
+        assert(state.doneSteps.length === 3, `Expected first three checklist steps done: ${JSON.stringify(state.doneSteps)}`);
+        assert(/installing/i.test(state.activeStep), `Expected Installing step active: ${state.activeStep}`);
+        assert(state.secondary === 'Later', `Expected Later action, got ${state.secondary}`);
 
         const file = path.join(downloadsDir, installerName);
         assert(fs.existsSync(file), `Installer mirror was not used (${downloadsDir})`);

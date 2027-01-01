@@ -219,8 +219,14 @@ function uniqueDownloadPath(dir, name) {
   return candidate;
 }
 
+function cancelledDownloadError() {
+  const error = new Error('Update download cancelled.');
+  error.code = 'CANCELLED';
+  return error;
+}
+
 /** Stream the published installer to the Downloads folder with progress. */
-function streamToFile(url, destination, onProgress) {
+function streamToFile(url, destination, onProgress, run, onDownloadStart) {
   return new Promise((resolve, reject) => {
     const request = net.request({ url, method: 'GET', redirect: 'follow' });
     const writer = fs.createWriteStream(destination);
@@ -233,10 +239,14 @@ function streamToFile(url, destination, onProgress) {
       if (settled) return;
       settled = true;
       clearTimeout(inactivity);
+      if (run && run.cancel === cancel) run.cancel = null;
       writer.destroy();
       request.abort();
       reject(err);
     };
+
+    const cancel = () => fail(cancelledDownloadError());
+    if (run) run.cancel = cancel;
 
     const resetInactivity = () => {
       clearTimeout(inactivity);
@@ -251,6 +261,7 @@ function streamToFile(url, destination, onProgress) {
       if (settled) return;
       settled = true;
       clearTimeout(inactivity);
+      if (run && run.cancel === cancel) run.cancel = null;
       resolve({ received, total });
     });
 
@@ -260,16 +271,30 @@ function streamToFile(url, destination, onProgress) {
         fail(new Error(`Server responded with HTTP ${response.statusCode} for the installer download.`));
         return;
       }
+      if (run?.cancelled) {
+        response.resume();
+        fail(cancelledDownloadError());
+        return;
+      }
       const lengthHeader = response.headers['content-length'];
       total = parseInt(Array.isArray(lengthHeader) ? lengthHeader[0] : lengthHeader, 10) || 0;
       resetInactivity();
+      if (typeof onDownloadStart === 'function') onDownloadStart(total);
       response.on('data', (chunk) => {
+        if (run?.cancelled) {
+          fail(cancelledDownloadError());
+          return;
+        }
         received += chunk.length;
         writer.write(chunk);
         resetInactivity();
         onProgress(received, total);
       });
       response.on('end', () => {
+        if (run?.cancelled) {
+          fail(cancelledDownloadError());
+          return;
+        }
         clearTimeout(inactivity);
         writer.end();
       });
@@ -296,6 +321,16 @@ function installerMissingMessage(version) {
   return `The kyrolll MANAGER ${version || 'update'} installer hasn't been published yet. It will download here as soon as the release finishes publishing.`;
 }
 
+let activeAppDownloadRun = null;
+
+function cancelAppDownload() {
+  const run = activeAppDownloadRun;
+  if (!run) return { ok: false, code: 'NO_DOWNLOAD', error: 'No update download is running.' };
+  run.cancelled = true;
+  if (typeof run.cancel === 'function') run.cancel();
+  return { ok: true };
+}
+
 /** Stream the installer inside the app, trying each published mirror in turn. */
 async function downloadAppUpdate(sender) {
   const update = appUpdate.getState().info;
@@ -320,54 +355,94 @@ async function downloadAppUpdate(sender) {
   const downloads = app.getPath('downloads');
   await fs.promises.mkdir(downloads, { recursive: true }).catch(() => {});
 
+  const run = { cancelled: false, cancel: null };
+  activeAppDownloadRun = run;
+  const holdPhase = async (ms) => {
+    await new Promise((resolve) => setTimeout(resolve, ms));
+    if (run.cancelled) throw cancelledDownloadError();
+  };
+
   let lastError = null;
   let lastStatus = null;
 
-  for (const url of candidates) {
-    const primary = url === candidates[0];
-    const file = uniqueDownloadPath(downloads, installerFileName(url));
+  try {
+    for (const url of candidates) {
+      if (run.cancelled) {
+        send({ phase: 'cancelled' });
+        return { ok: false, cancelled: true, code: 'CANCELLED', error: 'Update download cancelled.' };
+      }
+      const primary = url === candidates[0];
+      const file = uniqueDownloadPath(downloads, installerFileName(url));
 
-    send({ phase: 'downloading', percent: 0, received: 0, total: update.size || 0, file });
-    try {
-      await streamToFile(url, file, (bytes, total) => {
-        send({
-          phase: 'downloading',
-          percent: total ? Math.round((bytes / total) * 100) : null,
-          received: bytes,
-          total: total || update.size || 0,
+      send({ phase: 'preparing', percent: 0, received: 0, total: update.size || 0, file });
+      try {
+        await holdPhase(90);
+        await streamToFile(
+          url,
           file,
+          (bytes, total) => {
+            send({
+              phase: 'downloading',
+              percent: total ? Math.round((bytes / total) * 100) : null,
+              received: bytes,
+              total: total || update.size || 0,
+              file,
+            });
+          },
+          run,
+          (total) => {
+            send({ phase: 'downloading', percent: 0, received: 0, total: total || update.size || 0, file });
+          }
+        );
+
+        const stats = await fs.promises.stat(file);
+        send({
+          phase: 'verifying',
+          percent: 96,
+          received: stats.size,
+          total: stats.size,
+          file,
+          checksum: Boolean(primary && update.sha256),
         });
-      });
+        await holdPhase(140);
+        // Size and checksum describe the primary asset; a mirror may lay the
+        // bytes out differently, so only enforce them for the primary URL.
+        if (primary && update.size && stats.size !== update.size) {
+          throw new Error(`Downloaded installer is ${stats.size} bytes but the release lists ${update.size}.`);
+        }
+        if (primary && update.sha256) {
+          const digest = await sha256File(file);
+          if (digest !== update.sha256) throw new Error('Installer checksum mismatch — the download was incomplete.');
+        }
 
-      const stats = await fs.promises.stat(file);
-      // Size and checksum describe the primary asset; a mirror may lay the
-      // bytes out differently, so only enforce them for the primary URL.
-      if (primary && update.size && stats.size !== update.size) {
-        throw new Error(`Downloaded installer is ${stats.size} bytes but the release lists ${update.size}.`);
+        if (run.cancelled) throw cancelledDownloadError();
+        send({ phase: 'installing', percent: 99, received: stats.size, total: stats.size, file });
+        await holdPhase(110);
+        send({ phase: 'done', percent: 100, received: stats.size, total: stats.size, file });
+        return { ok: true, file, size: stats.size, version: update.latestVersion };
+      } catch (err) {
+        await fs.promises.rm(file, { force: true }).catch(() => {});
+        if (run.cancelled || err?.code === 'CANCELLED') {
+          send({ phase: 'cancelled' });
+          return { ok: false, cancelled: true, code: 'CANCELLED', error: 'Update download cancelled.' };
+        }
+        lastError = err;
+        const match = /HTTP (\d{3})/.exec(err.message || '');
+        if (match) lastStatus = Number(match[1]);
       }
-      if (primary && update.sha256) {
-        const digest = await sha256File(file);
-        if (digest !== update.sha256) throw new Error('Installer checksum mismatch — the download was incomplete.');
-      }
-
-      send({ phase: 'done', percent: 100, received: stats.size, total: stats.size, file });
-      return { ok: true, file, size: stats.size, version: update.latestVersion };
-    } catch (err) {
-      lastError = err;
-      const match = /HTTP (\d{3})/.exec(err.message || '');
-      if (match) lastStatus = Number(match[1]);
-      await fs.promises.rm(file, { force: true }).catch(() => {});
     }
-  }
 
-  // A 404/410/403 means the catalog points at a release asset that has not
-  // been uploaded yet. Say so plainly instead of sending the user to a page
-  // that does not exist.
-  const unavailable = lastStatus === 404 || lastStatus === 410 || lastStatus === 403;
-  const code = unavailable ? 'INSTALLER_UNAVAILABLE' : 'APP_DOWNLOAD_FAILED';
-  const error = unavailable ? installerMissingMessage(update.latestVersion) : lastError?.message || 'Download failed.';
-  send({ phase: 'error', code, error });
-  return { ok: false, code, error };
+    // A 404/410/403 means the catalog points at a release asset that has not
+    // been uploaded yet. Say so plainly instead of sending the user to a page
+    // that does not exist.
+    const unavailable = lastStatus === 404 || lastStatus === 410 || lastStatus === 403;
+    const code = unavailable ? 'INSTALLER_UNAVAILABLE' : 'APP_DOWNLOAD_FAILED';
+    const error = unavailable ? installerMissingMessage(update.latestVersion) : lastError?.message || 'Download failed.';
+    send({ phase: 'error', code, error });
+    return { ok: false, code, error };
+  } finally {
+    if (activeAppDownloadRun === run) activeAppDownloadRun = null;
+  }
 }
 
 function registerIpc() {
@@ -473,6 +548,8 @@ function registerIpc() {
   });
 
   ipcMain.handle('hub:download-app-update', async (event) => downloadAppUpdate(event.sender));
+
+  ipcMain.handle('hub:cancel-app-download', () => cancelAppDownload());
 
   ipcMain.handle('hub:install-app-update', async (_event, file) => {
     if (typeof file !== 'string' || !path.isAbsolute(file)) {

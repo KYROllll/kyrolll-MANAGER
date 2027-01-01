@@ -112,6 +112,9 @@ server.listen(0, '127.0.0.1', () => {
               disabled: document.querySelector('#app-update-download').disabled,
               progress: text('#app-update-progress'),
               progressHidden: document.querySelector('#app-update-progress').hidden,
+              dialog: Boolean(document.querySelector('#app-update.overlay .app-update-sheet[role="dialog"]')),
+              secondary: text('#app-update-secondary'),
+              steps: [...document.querySelectorAll('#app-update-steps .step-label')].map((step) => step.textContent.trim()),
               toast: text('#toast'),
               toastHidden: document.querySelector('#toast').hidden,
             };
@@ -131,6 +134,9 @@ server.listen(0, '127.0.0.1', () => {
         assert(!state.disabled, 'The recheck action should be available');
         assert(!state.progressHidden, 'The update status line should be visible');
         assert(/still publishing/i.test(state.progress), `Unexpected status line: ${state.progress}`);
+        assert(state.dialog, 'App update should render as a dialog modal');
+        assert(state.steps.length === 5, `Expected 5 checklist steps, got ${JSON.stringify(state.steps)}`);
+        assert(state.secondary === 'Later', `Expected Later action, got ${state.secondary}`);
 
         const snapshot = await win.webContents.executeJavaScript('window.kyrolll.getSnapshot()');
         assert(snapshot.appUpdate?.downloadAvailable === false, 'Installer should be marked unavailable');

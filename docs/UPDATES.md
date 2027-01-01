@@ -7,8 +7,9 @@ kyrolll MANAGER has two independent update paths:
 | **kyrolll SOUL plug-in** | `catalog.json` (`plugins[]`) | catalog refresh on launch, every 6 hours, or the refresh button |
 | **kyrolll MANAGER app** | GitHub `releases/latest` (plus the catalog `app` block as a fallback) | release-feed check on launch, every 6 hours, or the refresh button |
 
-Both paths surface an in-app banner/card and let the user finish the update
-without leaving kyrolll MANAGER.
+The app update opens a focused in-app modal and the plug-in flow opens its
+install sheet, so the user can finish either update without leaving kyrolll
+MANAGER.
 
 ---
 
@@ -254,14 +255,16 @@ notices the higher number on its next check and offers the update.
 
 ### What the user sees
 
-On the next check, kyrolll MANAGER shows the app-update banner with the exact
+On the next check, kyrolll MANAGER opens the app-update modal with the exact
 release it found — `v1.0.3 → v1.0.4 · UPDATE 4` — the title
-`kyrolll MANAGER 1.0.4 is available`, and the release notes. The detection
-message and every download-progress line repeat `kyrolll MANAGER 1.0.4
-(update 4)`, so the version and update number are always in sync. Clicking
-**Download Update (DMG)**
-streams the installer inside the app with a percentage and MB counter, then
-verifies its size/checksum. The primary button becomes **Install Update**
+`kyrolll MANAGER 1.0.4`, and the release notes. The detection message and every
+download-progress line repeat `kyrolll MANAGER 1.0.4 (update 4)`, so the
+version and update number are always in sync. The modal mirrors the plug-in
+install sheet: a spinning kyrolll flower mark, progress bar, byte/percentage
+readout, checklist (`Preparing download`, `Downloading archive`, `Verifying
+SHA-256 checksum`, `Installing`, `Finished`), and **Later** / **Cancel**
+action. Clicking **Download Update (DMG)** streams the installer inside the app,
+verifies its size/checksum, then the primary button becomes **Install Update**
 (opens the downloaded installer) and a **Show Installer** action reveals it in
 Finder.
 
@@ -271,16 +274,16 @@ Upload the installers to the GitHub release **before** the catalog advertises
 the new version. On every check the app sends a `HEAD` request to the
 platform's installer URL:
 
-- `2xx` — the banner offers **Download Update**, streamed in-app.
-- `404`/`410` — the release is still publishing. The banner says so and offers
+- `2xx` — the modal offers **Download Update**, streamed in-app.
+- `404`/`410` — the release is still publishing. The modal says so and offers
   **Check Again** instead of a button that would fail.
 - no response (offline) — the app still tries the download on click and reports
-  any failure in the banner.
+  any failure in the modal.
 
 App updates never leave the app. Installer bytes are streamed into the branded
-update banner and saved to Downloads; no installer URL, release page or raw
+update modal and saved to Downloads; no installer URL, release page or raw
 GitHub link is ever handed to the browser. A release without an installer for
-the host platform, or one whose asset is still uploading, keeps the banner (and
+the host platform, or one whose asset is still uploading, keeps the modal (and
 its **Check Again** action) on screen instead of opening a blank tab. If a
 download entry carries `fallbackUrl`, the app tries that mirror before giving
 up.
@@ -295,7 +298,7 @@ out until the new installer is uploaded.
 ```bash
 npm run smoke:app-release   # GitHub releases/latest-shaped feed + in-app download
 npm run smoke:app-download  # catalog-driven app update + in-app download
-npm run smoke:ui            # banner, plug-in update card, platform labels
+npm run smoke:ui            # app-update modal, plug-in update card, platform labels
 ```
 
 `smoke:app-release` serves a `releases/latest` payload with `tag_name`,

@@ -172,6 +172,9 @@ server.listen(0, '127.0.0.1', () => {
               reveal: text('#app-update-reveal'),
               revealHidden: document.querySelector('#app-update-reveal').hidden,
               progress: text('#app-update-progress'),
+              percent: text('#app-update-progress-percent'),
+              steps: [...document.querySelectorAll('#app-update-steps .step-label')].map((step) => step.textContent.trim()),
+              dialog: Boolean(document.querySelector('#app-update.overlay .app-update-sheet[role="dialog"]')),
             };
           })()`);
           if (state.action === 'Install Update') break;
@@ -182,6 +185,10 @@ server.listen(0, '127.0.0.1', () => {
         assert(state.action === 'Install Update', `Expected "Install Update", got "${state.action}"`);
         assert(!state.revealHidden && state.reveal === 'Show Installer', 'Expected the "Show Installer" action');
         assert(/INSTALLER READY/i.test(state.progress), `Unexpected progress: ${state.progress}`);
+        assert(state.dialog, 'App update should render as a dialog modal');
+        assert(state.steps.length === 5, `Expected 5 checklist steps, got ${JSON.stringify(state.steps)}`);
+        assert(state.percent === '100%', `Expected 100% progress, got ${state.percent}`);
+        assert(/640 KB/.test(state.progress), `Expected byte readout in progress line: ${state.progress}`);
 
         const file = path.join(downloadsDir, installerName);
         assert(fs.existsSync(file), `Installer was not downloaded to ${downloadsDir}`);

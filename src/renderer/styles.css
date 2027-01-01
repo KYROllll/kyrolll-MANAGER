@@ -756,68 +756,49 @@ h1, h2, h3, h4, h5, h6, p, label, .badge {
   letter-spacing: 0.05em;
 }
 
-/* ---------- app update banner ---------- */
+/* ---------- app update modal ---------- */
 
-.app-update {
-  position: relative;
-  display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 16px;
-  margin: 0 0 20px;
-  padding: 14px 18px;
-  border: 1px solid var(--line-strong);
-  border-radius: 10px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.055), rgba(255, 255, 255, 0.012));
-  overflow: hidden;
+.app-update-overlay {
+  z-index: 55;
 }
 
-.app-update::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
+.app-update-sheet {
+  width: min(640px, 100%);
 }
 
-.app-update-mark {
-  width: 36px;
-  height: 36px;
-  display: grid;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: #050505;
+.app-update-sheet .sheet-mark {
+  width: 38px;
+  height: 38px;
 }
 
-.app-update-mark img {
-  width: 22px;
-  height: 22px;
-  object-fit: contain;
-  animation: flowerSpin 24s linear infinite;
+.app-update-flower {
+  animation: flowerSpin 5.5s linear infinite;
 }
 
-.app-update-copy .eyebrow {
-  margin: 0 0 5px;
+.app-update-sheet.running .app-update-flower {
+  animation-duration: 2.4s;
 }
 
-.app-update-copy h2 {
-  margin: 0;
-  font-family: var(--mono);
-  font-size: 14px;
-  font-weight: 500;
-  letter-spacing: 0.05em;
-  line-height: 1.2;
-  color: var(--white);
+.app-update-sheet .sheet-head h2 {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 8px;
   text-transform: uppercase;
 }
 
 .app-update-notes {
-  margin-top: 7px;
+  margin-top: 20px;
+  padding: 12px 14px;
+  max-height: 142px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.35);
   color: #c8c8c8;
   font-family: var(--mono);
   font-size: 8.8px;
-  line-height: 1.7;
+  line-height: 1.75;
   letter-spacing: 0.045em;
 }
 
@@ -827,8 +808,8 @@ h1, h2, h3, h4, h5, h6, p, label, .badge {
 
 .app-update-notes ul {
   display: flex;
-  flex-wrap: wrap;
-  gap: 3px 16px;
+  flex-direction: column;
+  gap: 4px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -836,7 +817,7 @@ h1, h2, h3, h4, h5, h6, p, label, .badge {
 
 .app-update-notes li {
   position: relative;
-  padding-left: 10px;
+  padding-left: 11px;
 }
 
 .app-update-notes li::before {
@@ -846,31 +827,39 @@ h1, h2, h3, h4, h5, h6, p, label, .badge {
   color: #6a6a6a;
 }
 
-.app-update-notes li + li {
-  margin-top: 0;
+.app-update-progress-wrap {
+  margin-top: 22px;
 }
 
 .app-update-progress {
-  margin: 7px 0 0;
+  margin: 0;
+  max-width: 78%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-family: var(--font-mono);
-  font-size: 9.4px;
+  font-size: 8.8px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--muted);
 }
 
+#app-update-progress-percent {
+  color: var(--white);
+  flex: 0 0 auto;
+}
+
+.app-update-steps {
+  margin-top: 18px;
+}
+
 .app-update-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
   flex-wrap: wrap;
-  justify-content: flex-end;
 }
 
 .app-update-actions .btn {
-  height: 30px;
-  padding: 0 12px;
-  font-size: 8.6px;
+  min-width: 96px;
+  height: 38px;
 }
 
 /* ---------- automatic plug-in sync banner ---------- */
@@ -2143,12 +2132,7 @@ body[data-platform="win"] .titlebar {
     min-width: 0;
   }
 
-  .app-update {
-    grid-template-columns: 38px minmax(0, 1fr);
-  }
-
   .app-update-actions {
-    grid-column: 1 / -1;
     justify-content: flex-start;
   }
 
@@ -2207,13 +2191,15 @@ body[data-platform="win"] .titlebar {
     text-align: left;
   }
 
-  .app-update {
-    grid-template-columns: 1fr;
-    padding: 18px;
+  .app-update-progress {
+    max-width: 100%;
+    white-space: normal;
+    text-align: left;
   }
 
-  .app-update-mark {
-    display: none;
+  .progress-meta {
+    flex-wrap: wrap;
+    gap: 6px 12px;
   }
 
   .sheet {
