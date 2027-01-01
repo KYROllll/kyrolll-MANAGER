@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "updatedAt": "2027-01-01T10:29:06Z",
+  "updatedAt": "2027-01-01T10:47:44Z",
   "channel": "stable",
   "app": {
     "name": "kyrolll MANAGER",
@@ -17,19 +17,19 @@
     ],
     "downloads": {
       "macArm64": {
-        "url": "https://github.com/kyrolll00/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-1.0.29-arm64.dmg",
-        "size": 160159378,
-        "sha256": "2a10561cf2e2b906fc056e55efa263a6f1d2b536d67c05b0eead507fa38624af"
+        "url": "https://github.com/kyrolll00/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-1.0.30-arm64.dmg",
+        "size": 160159804,
+        "sha256": "6b471309ef206581bd9dbfa5560218f73385b69949dde15dabe2843c4de018a9"
       },
       "macIntel": {
-        "url": "https://github.com/kyrolll00/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-1.0.29-x64.dmg",
-        "size": 164756783,
-        "sha256": "f4bd40cb6491df3c05f43ee7b3b205f9460a392ac74bb430fe025b9f11523b4d"
+        "url": "https://github.com/kyrolll00/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-1.0.30-x64.dmg",
+        "size": 164757241,
+        "sha256": "aaa65711985e3bd726c2bf4a174e2c04341508b938b9bb49b3f9eab79c8e83b8"
       },
       "win": {
-        "url": "https://github.com/kyrolll00/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-Setup-1.0.29.exe",
-        "size": 147385284,
-        "sha256": "69e3caa03b02f0d9cb9aab044700c4cc4b887860f83c0a14d61719b3dbf85fb6"
+        "url": "https://github.com/kyrolll00/kyrolll-MANAGER/releases/latest/download/kyrolll-MANAGER-Setup-1.0.30.exe",
+        "size": 147385203,
+        "sha256": "17ea79d8bdc6d386d9e372b75825d1f8281f2f7ad1c6d21c6f1b88165d053841"
       }
     },
     "downloadPage": "https://github.com/KYROllll/kyrolll-MANAGER/releases/latest"
